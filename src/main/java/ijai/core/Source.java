@@ -109,7 +109,7 @@ public interface Source {
 		};
 	}
 
-	/** A signal, e.g. a chromatogram: one or more channels of the same length. */
+	/** A signal: one or more channels of the same length. */
 	static Source signal(float[]... channels) {
 		return of(channels[0].length, 1, channels);
 	}

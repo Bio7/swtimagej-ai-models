@@ -1,9 +1,9 @@
-// The peaks of a chromatogram (an image with one row)
+// The pulses of a signal (an image with one row)
 // Open this file in SWTImageJ (File > Open...) and run it (Macros > Run Macro). See README.md.
 
-dir = folder("chromatogram.tif");
-open(dir + "chromatogram.tif");
-run("Run AI Model...", "model=[" + dir + "peaks.json] device=CPU threshold=0 table");
+dir = folder("signal.tif");
+open(dir + "signal.tif");
+run("Run AI Model...", "model=[" + dir + "pulses.json] device=CPU threshold=0 table");
 
 // The folder of this macro; it is asked for if the macro is started from somewhere else
 function folder(image) {

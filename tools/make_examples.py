@@ -124,20 +124,20 @@ def land():
     print('land: percent', dict(zip(names, (np.bincount(truth.ravel()) / h / w * 100).round(1).tolist())))
 
 
-# ---- the peaks of a chromatogram: the smoothed signal above the mean of its surroundings
+# ---- the pulses of a signal: the smoothed signal above the mean of its surroundings
 
-def peaks():
-    d, r, x = folder('4-chromatogram'), np.random.default_rng(6), np.arange(5000.)
+def pulses():
+    d, r, x = folder('4-signal'), np.random.default_rng(6), np.arange(5000.)
     parts = ((900, 400, 12), (500, 520, 15), (1500, 1800, 25), (700, 3100, 40), (300, 3700, 14), (250, 4400, 10))
     signal = sum(a * np.exp(-(x - c) ** 2 / 2 / s ** 2) for a, c, s in parts) + r.normal(0, 3, 5000) + 50 + x / 100
-    tiff(d, 'chromatogram', signal[None].astype('f4'), axes='YX')
+    tiff(d, 'signal', signal[None].astype('f4'), axes='YX')
     k = np.full(801, -1 / 801, 'f4')
     k[384:417] += gauss(33, 4)
-    save(d, 'peaks', [H.make_node('Pad', ['input', 'pads'], ['p'], mode='edge'), H.make_node('Conv', ['p', 'k', 'o'], ['scores'], kernel_shape=[801])], [1, 1, 'x'], [('scores', [1, 2, 'x'])],
+    save(d, 'pulses', [H.make_node('Pad', ['input', 'pads'], ['p'], mode='edge'), H.make_node('Conv', ['p', 'k', 'o'], ['scores'], kernel_shape=[801])], [1, 1, 'x'], [('scores', [1, 2, 'x'])],
          dict(pads=np.array([0, 0, 400, 0, 0, 400]), k=np.stack([0 * k, 400 * k])[:, None], o=np.array([0, -12], 'f4')))
-    describe(d, 'peaks', title='Peak finder', description='Made by hand', input=dict(axes='bcx', preprocessing=[dict(id='scale_range', min_percentile=0, max_percentile=100)]),
-             output=dict(type='classes', activation='softmax', min_size=5, classes=['background', dict(name='peak', color='#d62728')]), tiles=dict(size=65536))
-    print('peaks:', len(parts))
+    describe(d, 'pulses', title='Pulse finder', description='Made by hand', input=dict(axes='bcx', preprocessing=[dict(id='scale_range', min_percentile=0, max_percentile=100)]),
+             output=dict(type='classes', activation='softmax', min_size=5, classes=['background', dict(name='pulse', color='#d62728')]), tiles=dict(size=65536))
+    print('pulses:', len(parts))
 
 
 # ---- cells in a stack: the walls between them
@@ -198,7 +198,7 @@ def plants():
 
 
 land()
-peaks()
+pulses()
 cells()
 plants()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

@@ -1,6 +1,6 @@
 {
-  "name": "Peak finder",
-  "model": "peaks.onnx",
+  "name": "Pulse finder",
+  "model": "pulses.onnx",
   "license": "EPL-2.0",
   "description": "Made by hand",
   "input": {
@@ -20,7 +20,7 @@
     "classes": [
       "background",
       {
-        "name": "peak",
+        "name": "pulse",
         "color": "#d62728"
       }
     ]

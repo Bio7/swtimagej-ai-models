@@ -51,17 +51,17 @@ for c in a.astype('f4'):
 y=sess(f'{out}/prob.onnx').run(None,{'in':np.array(q,'f4')[None]})[0][0,0]; y=1/(1+np.exp(-y)); case('prob',a,'map',y)
 from scipy.ndimage import label
 l,n=label(y>.6,np.ones((3,3))); s=np.bincount(l.ravel())[1:]; man[-1]+=f'\t{(s>=20).sum()}\t{s[s>=20].sum()}'
-# 6: a signal: bcx, 3 classes (baseline, peak, shoulder), tiled
+# 6: a signal: bcx, 3 classes (baseline, pulse, shoulder), tiled
 save('signal',[H.make_node('Conv',['in','a','ab'],['h'],kernel_shape=[9],pads=[4,4]),H.make_node('Tanh',['h'],['h2']),H.make_node('Conv',['h2','b','bb'],['out'],kernel_shape=[9],pads=[4,4])],['b',1,'x'],[('out',['b',3,'x'])],[W('a',6,1,9),W('ab',6),W('b',3,6,9),W('bb',3)])
 x=np.arange(5000.); s=sum(h*np.exp(-(x-c)**2/2/w**2) for h,c,w in ((900,400,12),(300,470,15),(1500,1800,25),(700,3100,40),(100,4400,10)))+r.normal(0,3,5000)+50
 for n,t in (('signal',8192),('signaltiles',512)):
-    spec(n,model='signal.onnx',input={'axes':'bcx','preprocessing':[{'id':'scale_range','min_percentile':0,'max_percentile':100}]},output={'type':'classes','activation':'softmax','classes':['background','peak','shoulder']},tiles={'size':t,'overlap':16})
+    spec(n,model='signal.onnx',input={'axes':'bcx','preprocessing':[{'id':'scale_range','min_percentile':0,'max_percentile':100}]},output={'type':'classes','activation':'softmax','classes':['background','pulse','shoulder']},tiles={'size':t,'overlap':16})
     f=s.astype('f4'); f=(f-f.min())/(f.max()-f.min()+1e-6); y=sess(f'{out}/signal.onnx').run(None,{'in':f[None,None].astype('f4')})[0][0]; case(n,s[None,None],'classes',np.concatenate([y.argmax(0),soft(y).max(0)]))
-# 6b: peaks of a chromatogram, a model made by hand: smoothed signal above the local baseline
+# 6b: pulses of a signal, a model made by hand: smoothed signal above the local baseline
 g=np.exp(-np.arange(-16,17)**2/2/4.**2); g/=g.sum(); box=np.ones(801)/801; k=-box.copy(); k[400-16:400+17]+=g
-save('peaks',[H.make_node('Pad',['in','pads'],['q'],mode='edge'),H.make_node('Conv',['q','k','kb'],['out'],kernel_shape=[801])],['b',1,'x'],[('out',['b',2,'x'])],[N.from_array(np.array([0,0,400,0,0,400],'i8'),'pads'),N.from_array(np.stack([0*k,k*400])[:,None].astype('f4'),'k'),N.from_array(np.array([0,-12],'f4'),'kb')])
-spec('peaks',name='Peak finder (test)',model='peaks.onnx',input={'axes':'bcx','preprocessing':[{'id':'scale_range','min_percentile':0,'max_percentile':100}]},output={'type':'classes','activation':'softmax','min_size':5,'classes':['background',{'name':'peak','color':'#d62728'}]},tiles={'size':65536})
-f=s.astype('f4'); f=(f-f.min())/(f.max()-f.min()+1e-6); y=sess(f'{out}/peaks.onnx').run(None,{'in':f[None,None].astype('f4')})[0][0]; case('peaks',s[None,None],'classes',np.concatenate([y.argmax(0),soft(y).max(0)]))
+save('pulses',[H.make_node('Pad',['in','pads'],['q'],mode='edge'),H.make_node('Conv',['q','k','kb'],['out'],kernel_shape=[801])],['b',1,'x'],[('out',['b',2,'x'])],[N.from_array(np.array([0,0,400,0,0,400],'i8'),'pads'),N.from_array(np.stack([0*k,k*400])[:,None].astype('f4'),'k'),N.from_array(np.array([0,-12],'f4'),'kb')])
+spec('pulses',name='Pulse finder (test)',model='pulses.onnx',input={'axes':'bcx','preprocessing':[{'id':'scale_range','min_percentile':0,'max_percentile':100}]},output={'type':'classes','activation':'softmax','min_size':5,'classes':['background',{'name':'pulse','color':'#d62728'}]},tiles={'size':65536})
+f=s.astype('f4'); f=(f-f.min())/(f.max()-f.min()+1e-6); y=sess(f'{out}/pulses.onnx').run(None,{'in':f[None,None].astype('f4')})[0][0]; case('pulses',s[None,None],'classes',np.concatenate([y.argmax(0),soft(y).max(0)]))
 # 7: half precision input and output
 save('half',[H.make_node('Mul',['in','k'],['out'])],['b','c','h','w'],[('out',['b','c','h','w'])],[N.from_array(np.array(2,'f2'),'k')],T.FLOAT16,T.FLOAT16)
 spec('half',model='half.onnx',input={'axes':'bcyx','channels':3},output={'type':'map'}); a=np.round(smooth(3,50,60)); case('half',a,'map',a*2)

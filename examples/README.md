@@ -17,7 +17,7 @@ Or open the image and choose the `.json` file of the folder in **Plugins > AI Mo
 | `1-nuclei-2d` | StarDist, objects that touch each other | 113 nuclei (116 simulated) |
 | `2-nuclei-3d` | StarDist 3D in a stack, table with volumes | 131 nuclei (131 simulated) |
 | `3-land-cover` | a class for each pixel, table with areas | water 11.9 %, soil 17.9 %, grass 35.0 %, shrub 15.2 %, tree 20.0 % (simulated 12, 18, 35, 15, 20) |
-| `4-chromatogram` | a signal: an image with one row | 6 peaks (6 simulated) with their areas |
+| `4-signal` | a signal: an image with one row | 6 pulses (6 simulated) with their areas |
 | `5-plant-cells-3d` | cells in a stack from their walls (type `boundaries`) | 70 cells (70 simulated) |
 | `6-plant-counting` | a detection model (type `yolo`) in tiles | 77 plants, 33 flowers (77 and 33 simulated) |
 | `real-models` | models of bioimage.io for real images, to be downloaded | see the `README.md` there |

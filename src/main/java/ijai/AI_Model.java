@@ -1,7 +1,7 @@
 package ijai;
 
 /* Plugins > AI Models: runs a model in the ONNX or TorchScript format (a trained neural network) on an image, a stack or a
-   signal. The model can be one for cells, for plants in a drone image, for the peaks of a chromatogram: its
+   signal. The model can be one for cells, for plants in a drone image, for a signal: its
    description (see README.md) says how the image is prepared and what the output means.
    Macro: run("Run AI Model...", "model=/path/model.json device=CPU threshold=0 image overlay table");
 */

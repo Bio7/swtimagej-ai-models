@@ -6,7 +6,7 @@ import java.util.List;
 /** The result of a model for an image or a signal (height 1); which fields are set depends on the type of the output. */
 public final class Result {
 
-	/** A part of a signal with the same class, e.g. a peak: the points start - end (included). */
+	/** A part of a signal with the same class: the points start - end (included). */
 	public static final class Range {
 
 		public final int start, end, classNumber;

@@ -4,14 +4,14 @@ import java.util.Arrays;
 
 /**
  * Runs a model on an image or a signal of any size: scales the values, cuts overlapping tiles, runs the
- * model and puts the results together. Doesn't need ImageJ, e.g. for a chromatogram:
+ * model and puts the results together. Doesn't need ImageJ, e.g. for a signal:
  *
  * <pre>
  * Ort ort = Ort.load(library);
- * ModelSpec spec = ModelSpec.read(Path.of("peaks.json"));
+ * ModelSpec spec = ModelSpec.read(Path.of("signal.json"));
  * try (Model model = new OnnxModel(ort, spec.file, OnnxModel.Device.CPU)) {
- * 	Result r = new Predictor(model, spec).predict(Source.signal(intensities), null);
- * 	for(Result.Range peak : r.getRanges())
+ * 	Result r = new Predictor(model, spec).predict(Source.signal(values), null);
+ * 	for(Result.Range range : r.getRanges())
  * 		...
  * }
  * </pre>

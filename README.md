@@ -1,14 +1,14 @@
 # AI models for SWTImageJ (ONNX and TorchScript)
 
 Runs trained neural networks in the [ONNX](https://onnx.ai) and TorchScript (PyTorch) formats on images, stacks and signals: cells and nuclei,
-plants and land cover in drone images, the peaks of a chromatogram, or any other model with one input. The library
+plants and land cover in drone images, or any other model with one input. The library
 [ONNX Runtime](https://onnxruntime.ai) is called directly with the Foreign Function & Memory API of Java: no Python
 and no further jars are needed. TorchScript models need the library PyTorch, an optional download.
 
 ## Examples
 
 The folder [examples](examples) has images with models and macros that run at once: nuclei in images and stacks, land
-cover, a chromatogram, plant cells and the counting of plants.
+cover, a signal, plant cells and the counting of plants.
 
 ![Results of the examples](examples/preview.png)
 
@@ -193,15 +193,15 @@ Cellpose): with the type `map` their raw output is shown.
 
 ## Use in other programs
 
-The package `ijai.core` needs neither ImageJ nor SWT, e.g. for a chromatogram:
+The package `ijai.core` needs neither ImageJ nor SWT, e.g. for a signal:
 
 ```java
 Ort ort = Ort.load(Path.of("libonnxruntime.dylib"));
-ModelSpec spec = ModelSpec.read(Path.of("peaks.json"));
+ModelSpec spec = ModelSpec.read(Path.of("signal.json"));
 try (OnnxModel model = new OnnxModel(ort, spec.file, OnnxModel.Device.CPU)) {
-	Result r = new Predictor(model, spec).predict(Source.signal(intensities), null);
-	for (Result.Range peak : r.getRanges())
-		System.out.println(peak.start + " - " + peak.end + ": " + peak.getArea(minutes, intensities, true));
+	Result r = new Predictor(model, spec).predict(Source.signal(values), null);
+	for (Result.Range range : r.getRanges())
+		System.out.println(range.start + " - " + range.end + ": " + range.getArea(null, values, true));
 }
 ```
 
