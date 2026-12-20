@@ -19,7 +19,7 @@ public final class TorchModel implements Model {
 
 	private final Torch torch;
 	private final Path file;
-	private final boolean gpu;
+	private boolean gpu;
 	private Object model, predictor;
 	private final List<Port> inputs = new ArrayList<>(), outputs = new ArrayList<>();
 
@@ -41,6 +41,15 @@ public final class TorchModel implements Model {
 		String in = spec.inputAxes == null ? "bcyx" : spec.inputAxes, out = spec.outputAxes == null ? in : spec.outputAxes;
 		inputs.add(new Port(spec.input == null ? "input" : spec.input, any(in.length()), Ort.FLOAT));
 		outputs.add(new Port(spec.output == null ? "output" : spec.output, any(out.length()), Ort.FLOAT));
+		load();
+	}
+
+	/** True if the model runs on the GPU: if an operation is missing there, the CPU is used instead. */
+	public synchronized boolean isGpu() {
+		return gpu;
+	}
+
+	private void load() {
 		Class<?> type = torch.type("ai.djl.Model"), device = torch.type("ai.djl.Device"), engine = torch.type("ai.djl.engine.Engine");
 		Object d = torch.call(device, null, "fromName", new Class<?>[]{String.class, engine}, gpu ? "mps" : "cpu", torch.getEngine());
 		model = torch.call(type, null, "newInstance", new Class<?>[]{String.class, device, String.class}, "model", d, "PyTorch");
@@ -98,6 +107,22 @@ public final class TorchModel implements Model {
 
 	@Override
 	public synchronized Tensor[] run(Tensor[] in, int... out) {
+		try {
+			return compute(in, out);
+		} catch(OnnxException e) {
+			if(!gpu)
+				throw e;
+			if(!String.valueOf(e.getMessage()).matches("(?s).*(not currently implemented for the MPS device|not supported on MPS).*"))
+				throw new OnnxException(e.getMessage() + "\n(on the GPU; the CPU may work)", e);
+		}
+		/* PyTorch has no 3D pooling and no transposed 3D convolution for this GPU, for instance */
+		close();
+		gpu = false;
+		load();
+		return compute(in, out);
+	}
+
+	private Tensor[] compute(Tensor[] in, int... out) {
 		if(model == null)
 			throw new OnnxException("The model is closed");
 		Class<?> managers = torch.type("ai.djl.ndarray.NDManager"), list = torch.type("ai.djl.ndarray.NDList"), array = torch.type("ai.djl.ndarray.NDArray"),
@@ -129,8 +154,6 @@ public final class TorchModel implements Model {
 			return r;
 		} catch(ReflectiveOperationException e) {
 			throw new OnnxException("The PyTorch library has another version than expected: " + e, e);
-		} catch(OnnxException e) {
-			throw gpu ? new OnnxException(e.getMessage() + "\n(on the GPU; the CPU may work)", e) : e;
 		} finally {
 			if(result != null)
 				torch.call(list, result, "close", NONE);

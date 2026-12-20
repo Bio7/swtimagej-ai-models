@@ -65,8 +65,8 @@ final class Preprocessing {
 	}
 
 	private static float[][] values(Source source, int[] channel) {
-		int w = source.getWidth(), h = source.getHeight();
-		int step = (int)Math.ceil(Math.sqrt((double)w * h / MAX_VALUES));
+		int w = source.getWidth(), h = source.getHeight(), d = source.getDepth();
+		int step = (int)Math.ceil(Math.sqrt((double)w * h * d / MAX_VALUES));
 		float[][] v = new float[channel.length][];
 		for(int c = 0; c < channel.length; c++) {
 			for(int k = 0; k < c && v[c] == null; k++)
@@ -75,16 +75,17 @@ final class Preprocessing {
 			if(v[c] != null)
 				continue;
 			if(step <= 1) {
-				v[c] = source.read(channel[c], 0, 0, w, h);
+				v[c] = source.read(channel[c], 0, 0, 0, w, h, d);
 				continue;
 			}
 			int cols = (w + step - 1) / step, rows = (h + step - 1) / step;
-			v[c] = new float[cols * rows];
-			for(int y = 0; y < rows; y++) {
-				float[] row = source.read(channel[c], 0, y * step, w, 1);
-				for(int x = 0; x < cols; x++)
-					v[c][y * cols + x] = row[x * step];
-			}
+			v[c] = new float[cols * rows * d];
+			for(int z = 0, i = 0; z < d; z++)
+				for(int y = 0; y < rows; y++) {
+					float[] row = source.read(channel[c], 0, y * step, z, w, 1, 1);
+					for(int x = 0; x < cols; x++)
+						v[c][i++] = row[x * step];
+				}
 		}
 		return v;
 	}

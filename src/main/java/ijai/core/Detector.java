@@ -187,7 +187,7 @@ final class Detector {
 		if(progress != null)
 			progress.update(1);
 		all.sort(Comparator.comparingDouble(d -> -d.score));
-		Result r = new Result(spec, w, h);
+		Result r = new Result(spec, w, h, 1, 1);
 		r.detections = views.size() > 1 ? merge(all) : all;
 		if(spec.minSize > 1)
 			r.detections.removeIf(d -> d.getSize() < spec.minSize);

@@ -40,6 +40,9 @@ public final class Result {
 
 	public final ModelSpec spec;
 	public final int width, height;
+	/** The slices of a stack (3D models, else 1), and their distance in pixels. */
+	public final int depth;
+	final double distance;
 	/** CLASSES: the class of each pixel, and the score of the class. */
 	public short[] classes;
 	public float[] confidence;
@@ -47,6 +50,8 @@ public final class Result {
 	public int classCount;
 	/** MAP, PROBABILITY and BOUNDARIES: the channels of the output. */
 	public float[][] maps;
+	/** True if the model gave raw values instead of probabilities, without saying so: the maps have the sigmoid of them. */
+	public boolean raw;
 	/** STARDIST: the objects. */
 	public List<StarDist.Star> stars;
 
@@ -55,10 +60,12 @@ public final class Result {
 
 	private int[] labels;
 
-	Result(ModelSpec spec, int width, int height) {
+	Result(ModelSpec spec, int width, int height, int depth, double distance) {
 		this.spec = spec;
 		this.width = width;
 		this.height = height;
+		this.depth = depth;
+		this.distance = distance;
 	}
 
 	/**
@@ -72,6 +79,25 @@ public final class Result {
 		return labels;
 	}
 
+	/** A slice (from 0) of the result of a 3D model as an image, with the labels of the stack. */
+	public Result getSlice(int z) {
+		Result r = new Result(spec, width, height, 1, 1);
+		int from = z * width * height, to = from + width * height;
+		if(classes != null) {
+			r.classes = java.util.Arrays.copyOfRange(classes, from, to);
+			r.confidence = java.util.Arrays.copyOfRange(confidence, from, to);
+			r.classCount = classCount;
+		}
+		if(maps != null) {
+			r.maps = new float[maps.length][];
+			for(int c = 0; c < maps.length; c++)
+				r.maps[c] = java.util.Arrays.copyOfRange(maps[c], from, to);
+		}
+		if(labels != null)
+			r.labels = java.util.Arrays.copyOfRange(labels, from, to);
+		return r;
+	}
+
 	/** The score of a pixel of an object: PROBABILITY, BOUNDARIES. */
 	public float getScore(int i) {
 		if(spec.type == ModelSpec.Output.BOUNDARIES)
@@ -81,7 +107,7 @@ public final class Result {
 
 	private int[] labels() {
 		if(spec.type == ModelSpec.Output.BOUNDARIES)
-			return Boundaries.segment(spec.objects < 0 ? null : maps[spec.objects], maps[spec.borders], width, height, (float)spec.threshold, (float)spec.gap, spec.minSize);
+			return Boundaries.segment(spec.objects < 0 ? null : maps[spec.objects], maps[spec.borders], width, height, depth, distance, (float)spec.threshold, (float)spec.gap, spec.minSize);
 		if(stars != null)
 			return StarDist.labels(stars, width, height);
 		if(detections != null) {
@@ -95,7 +121,7 @@ public final class Result {
 			}
 			return labels;
 		}
-		int n = width * height;
+		int n = width * height * depth;
 		short[] group = new short[n];
 		if(classes != null)
 			for(int i = 0; i < n; i++)
@@ -106,9 +132,9 @@ public final class Result {
 		return components(group);
 	}
 
-	/* The connected pixels (8 neighbours) with the same number; negative: background */
+	/* The connected pixels (8 neighbours, 26 in a stack) with the same number; negative: background */
 	private int[] components(short[] group) {
-		int n = group.length, next = 0;
+		int n = group.length, next = 0, wh = width * height;
 		int[] labels = new int[n], stack = new int[1024];
 		for(int i = 0; i < n; i++) {
 			if(group[i] < 0 || labels[i] != 0)
@@ -117,18 +143,19 @@ public final class Result {
 			labels[i] = label;
 			stack[top++] = i;
 			while(top > 0) {
-				int p = stack[--top], x = p % width, y = p / width;
+				int p = stack[--top], z = p / wh, y = p % wh / width, x = p % wh % width;
 				size++;
-				for(int yy = Math.max(0, y - 1); yy <= Math.min(height - 1, y + 1); yy++)
-					for(int xx = Math.max(0, x - 1); xx <= Math.min(width - 1, x + 1); xx++) {
-						int q = yy * width + xx;
-						if(labels[q] != 0 || group[q] != group[i])
-							continue;
-						labels[q] = label;
-						if(top == stack.length)
-							stack = java.util.Arrays.copyOf(stack, top * 2);
-						stack[top++] = q;
-					}
+				for(int zz = Math.max(0, z - 1); zz <= Math.min(depth - 1, z + 1); zz++)
+					for(int yy = Math.max(0, y - 1); yy <= Math.min(height - 1, y + 1); yy++)
+						for(int xx = Math.max(0, x - 1); xx <= Math.min(width - 1, x + 1); xx++) {
+							int q = zz * wh + yy * width + xx;
+							if(labels[q] != 0 || group[q] != group[i])
+								continue;
+							labels[q] = label;
+							if(top == stack.length)
+								stack = java.util.Arrays.copyOf(stack, top * 2);
+							stack[top++] = q;
+						}
 			}
 			if(size < spec.minSize) {
 				/* Too small: marked, and the number is used again */

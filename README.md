@@ -68,6 +68,24 @@ separated. Models for cell walls give the borders alone. The objects are counted
 These models of bioimage.io are recognised by their tags. For others choose the channels in the field *Borders of
 objects*, or write them into the description (type `boundaries`).
 
+### Stacks and 3D models
+
+A model for images is run on each slice of a stack. A 3D model (axes `bczyx`) gets all slices of a time point together
+and finds objects through the slices:
+
+* The table has the volume, the number of voxels, the mean value, the centre, the first and last slice and the score of
+  each object; the label image has the same number for an object in all its slices.
+* Set the size of the voxels in Image > Properties... before: the volumes and the division of objects at gaps need the
+  distance of the slices. Most models also expect about the size of the voxels they were trained with.
+* Slices must be slices (z), not time points (t). A selection limits the work to its bounds, in all slices.
+* The tiles are 256 x 256 pixels and 64 slices, if the model has no fixed size. Large models need up to 40 GB for one of
+  them, so they are smaller on computers with less memory (the log tells it): then a model that needs a wide surrounding
+  can find false objects. `tiles` in the description sets another size.
+* Some models give raw values instead of probabilities without saying so. They are converted (sigmoid).
+* 3D models are slow on the processor. ONNX models run there in any case: the GPU of ONNX Runtime
+  can give wrong results for them. TorchScript models run there if PyTorch can't compute them on the GPU (the log tells it).
+* With *Add objects to the ROI Manager* there is an outline for each object in each slice.
+
 ### TorchScript models
 
 `.pt` files with the network and its weights (TorchScript) run without Python. **Plugins > AI Models > PyTorch...**, or the
@@ -87,7 +105,7 @@ first run of such a model, downloads the library PyTorch once (46 - 116 MB, seve
   [models](https://qgis-plugin-deepness.readthedocs.io/en/latest/main/main_model_zoo.html) for segmentation, regression
   and detection need no description, it is in the file. If the model says for which size of the pixels it was trained and
   the image has another one (Image > Properties...), a note is shown in the log.
-* **bioimage.io**: models with ONNX or TorchScript weights, 2D and with one input. Download the weights and the
+* **bioimage.io**: models with ONNX or TorchScript weights and one input, 2D and 3D. Download the weights and the
   `rdf.yaml` (or `bioimageio.yaml`) into the same folder. More than half of the models there have neither of both
   formats.
 
@@ -126,7 +144,7 @@ This is in a description beside the model:
 }
 ```
 
-* **axes**: `b` batch, `c` channel, `y`, `x`. Signals have no `y`: `bcx`. Without it the order is guessed.
+* **axes**: `b` batch, `c` channel, `y`, `x`, for 3D models also `z`. Signals have no `y`: `bcx`. Without it the order is guessed.
 * **preprocessing**, in this order, with the names of bioimage.io: `scale_linear` (gain, offset), `scale_range`
   (min_percentile, max_percentile), `zero_mean_unit_variance`, `fixed_zero_mean_unit_variance` (mean, std), `clip` (min,
   max), `binarize` (threshold). `"axes": ["y", "x"]` takes percentiles and means for each channel alone.
@@ -143,10 +161,11 @@ This is in a description beside the model:
   smaller one. 0: they are joined.
 * `"fit"` in **tiles** (detection models): `true` for the whole image scaled (the default), `false` for tiles in full resolution.
 * **tiles**: their `size` and `overlap`; the sides are a multiple of `multiple` (often 16 or 32) and at least `min`.
+  For the slices of 3D models: `depth`, `overlap_depth`, `multiple_depth`, `min_depth`.
 
 A model without a description runs in a macro with the values of the image as they are.
 
-Not supported: 3D models, models with several inputs, and models that need special steps afterwards (e.g. the flows of
+Not supported: models with several inputs, StarDist and detection models in 3D, and models that need special steps afterwards (e.g. the flows of
 Cellpose): with the type `map` their raw output is shown.
 
 ## Use in other programs
@@ -172,7 +191,7 @@ Copy the SWTImageJ jar to `lib/org.eclipse.swt.imagej.jar` (see `lib/README.txt`
 The test `CompareWithPython` compares with onnxruntime, numpy and the stardist package, `CompareYolo` the objects of
 small models in the layouts of YOLO, YOLOX and RT-DETR; `reference.py` and `yolo.py` in `src/test/python` make the reference data.
 `CompareTorch` runs models of bioimage.io with their own test data, `boundaries.py` compares the objects with
-scikit-image.
+scikit-image. `CompareVolumes` tests 3D models, with the data of `volume.py`.
 
 ## Licence
 

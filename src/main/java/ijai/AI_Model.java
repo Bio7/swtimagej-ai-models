@@ -61,6 +61,7 @@ public class AI_Model implements PlugIn {
 	/* The model of the last run stays loaded */
 	private static Model loaded;
 	private static String loadedKey;
+	private static Model cpuNote; // the model for which the log has the message
 
 	@Override
 	public void run(String arg) {
@@ -237,6 +238,12 @@ public class AI_Model implements PlugIn {
 			loaded = null;
 			IJ.showStatus("Loading " + file.getFileName() + "...");
 			loaded = torch != null ? new TorchModel(torch, spec, gpu) : new OnnxModel(ort, file, gpu ? OnnxModel.Device.GPU : OnnxModel.Device.CPU);
+			/* The results of 3D convolutions are wrong with WebGPU in ONNX Runtime 1.32 */
+			if(gpu && torch == null && loaded.getInputs().stream().anyMatch(p -> p.shape.length > 4)) {
+				loaded.close();
+				loaded = new OnnxModel(ort, file, OnnxModel.Device.CPU);
+				IJ.log("AI model: " + file.getFileName() + " is a 3D model: it runs on the CPU (the GPU of ONNX Runtime gives wrong results for 3D)");
+			}
 			loadedKey = key;
 		}
 		return loaded;
@@ -305,7 +312,7 @@ public class AI_Model implements PlugIn {
 		gd.addMessage(file.getFileName() + "\n" + ports + "\n \nHow the image must be prepared and what the output means is written\n"
 				+ "by the authors of the model. It is saved as a text file (JSON) beside the model.");
 		gd.addStringField("Name:", s.name, 30);
-		gd.addStringField("Axes (b, c, y, x):", s.inputAxes, 8);
+		gd.addStringField("Axes (b, c, y, x; 3D: b, c, z, y, x):", s.inputAxes, 8);
 		gd.addNumericField("Input channels (grey: 1, RGB: 3)", s.channels, 0);
 		gd.addChoice("Scaling of the input:", SCALINGS, SCALINGS[s.type == ModelSpec.Output.YOLOX ? 0 : s.type.isDetector() ? 1 : s.channels == 3 ? 2 : 0]);
 		gd.addChoice("Order of the channels:", ORDERS, ORDERS[s.bgr ? 1 : 0]);
@@ -318,6 +325,7 @@ public class AI_Model implements PlugIn {
 		gd.addNumericField("Threshold", s.threshold, 3);
 		gd.addNumericField("Tile size", s.tile, 0);
 		gd.addNumericField("Tile overlap", s.overlap, 0);
+		gd.addNumericField("Slices of a tile (3D, axes with z)", s.tileDepth, 0);
 		gd.addNumericField("Size multiple of", s.isSignal() ? 1 : 32, 0);
 		gd.showDialog();
 		if(gd.wasCanceled())
@@ -346,6 +354,14 @@ public class AI_Model implements PlugIn {
 		s.threshold = gd.getNextNumber();
 		s.tile = (int)gd.getNextNumber();
 		s.overlap = (int)gd.getNextNumber();
+		s.tileDepth = (int)gd.getNextNumber();
+		if(s.is3D()) {
+			s.multipleDepth = 8;
+			if(s.tile == 1024) { // the one for images
+				s.tile = ModelSpec.TILE_3D;
+				s.overlap = ModelSpec.OVERLAP_3D;
+			}
+		}
 		s.multiple = (int)gd.getNextNumber();
 		if(gd.invalidNumber())
 			throw new OnnxException("Invalid number");
@@ -448,6 +464,10 @@ public class AI_Model implements PlugIn {
 			if(spec.resolution > 0 && (cm <= 0 || Math.abs(Math.log(cm / spec.resolution)) > 0.2))
 				IJ.log("AI model: " + spec.name + " was trained with " + spec.resolution + " cm per pixel, the image has "
 						+ (cm > 0 ? String.format(Locale.ROOT, "%.3g", cm) + " cm: scale it (Image > Scale...) for good results" : "no such scale (Image > Properties...)"));
+			Rectangle part = imp.getRoi() != null && imp.getRoi().isArea() ? imp.getRoi().getBounds() : new Rectangle(0, 0, imp.getWidth(), imp.getHeight());
+			if(spec.fitTiles(part.width, part.height, imp.getNSlices(), memory()))
+				IJ.log("AI model: " + spec.name + " runs with smaller tiles (" + spec.tile + " pixels) because of the memory of this computer: "
+						+ "models that need a wide surrounding can be less exact. Set the size in the description to change it");
 			Predictor p = new Predictor(m, spec);
 			if(spec.isFrom0To1() && !spec.isSignal() && imp.getStatistics().max > 10)
 				IJ.log("AI model: " + spec.name + " expects values from 0 to 1, the image has up to " + IJ.d2s(imp.getStatistics().max, 0)
@@ -456,16 +476,35 @@ public class AI_Model implements PlugIn {
 			long t = System.nanoTime();
 			if(spec.isSignal())
 				signal(imp, p);
+			else if(spec.is3D() && imp.getNSlices() == 1 && imp.getNFrames() > 1)
+				throw new OnnxException("The model " + spec.name + " needs a stack of slices (z), the image has only time points (t):\nswap them in Image > Properties...");
 			else {
 				if(!imp.lock())
 					return;
 				try {
-					images(imp, p, !frames || stack);
+					if(spec.is3D())
+						volumes(imp, p, !frames || stack);
+					else
+						images(imp, p, !frames || stack);
 				} finally {
 					imp.unlock();
 				}
 			}
-			IJ.showStatus(spec.name + ": " + (System.nanoTime() - t) / 1000000 + " ms (" + device + ")");
+			boolean cpu = device.equals(GPU) && m instanceof TorchModel tm && !tm.isGpu();
+			if(cpu && cpuNote != m) {
+				cpuNote = m;
+				IJ.log("AI model: " + spec.name + " ran on the CPU: PyTorch can't compute a part of it on this GPU");
+			}
+			IJ.showStatus(spec.name + ": " + (System.nanoTime() - t) / 1000000 + " ms (" + (cpu ? CPU : device) + ")");
+		}
+	}
+
+	/* The memory of the computer in bytes; 0: unknown */
+	private static double memory() {
+		try {
+			return java.lang.management.ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean b ? b.getTotalMemorySize() : 0;
+		} catch(RuntimeException | LinkageError e) {
+			return 0;
 		}
 	}
 
@@ -650,6 +689,146 @@ public class AI_Model implements PlugIn {
 			IJ.log(spec.name + ": no objects with a score above " + spec.threshold + " in " + imp.getTitle());
 	}
 
+	/* All slices of a time point together, for 3D models */
+	private static Source volume(ImagePlus imp, int channels, int t, Rectangle r) {
+		int nz = imp.getNSlices(), wh = r.width * r.height;
+		if((double)wh * nz > Integer.MAX_VALUE - 8)
+			throw new OnnxException("The stack is too large: use a selection");
+		float[][] all = null;
+		for(int z = 1; z <= nz; z++) {
+			Source s = source(imp, channels, z, t, r, false);
+			if(all == null)
+				all = new float[s.getChannels()][wh * nz];
+			for(int c = 0; c < all.length; c++)
+				System.arraycopy(s.read(c, 0, 0, r.width, r.height), 0, all[c], (z - 1) * wh, wh);
+		}
+		Calibration cal = imp.getCalibration();
+		double distance = cal.pixelDepth / cal.pixelWidth;
+		return Source.stack(r.width, r.height, nz, distance > 0 && !Double.isInfinite(distance) ? distance : 1, all);
+	}
+
+	private void volumes(ImagePlus imp, Predictor p, boolean all) {
+		ModelSpec spec = p.getSpec();
+		Roi roi = imp.getRoi();
+		Rectangle r = new Rectangle(0, 0, imp.getWidth(), imp.getHeight());
+		if(roi != null && roi.isArea())
+			r = roi.getBounds().intersection(r);
+		if(r.isEmpty())
+			throw new OnnxException("The selection is outside of the image");
+		int nz = imp.getNSlices(), nt = all ? imp.getNFrames() : 1, most = 0, maps = 1, wh = r.width * r.height;
+		boolean hyper = imp.getNChannels() > 1 || imp.getNFrames() > 1 && nz > 1, objects = objects(spec);
+		String title = imp.getShortTitle();
+		ImageStack out = new ImageStack(r.width, r.height), map = new ImageStack(r.width, r.height);
+		Overlay o = new Overlay();
+		ResultsTable rt = new ResultsTable();
+		List<Roi> rois = new ArrayList<>();
+		for(int i = 0; i < nt; i++) {
+			int t = all ? i + 1 : imp.getT(), frame = nt > 1 ? t : 0;
+			Result res = p.predict(volume(imp, spec.channels, t, r), progress(spec.name, i, nt));
+			int n = 0;
+			if(objects) {
+				IJ.showStatus(spec.name + ": objects...");
+				for(int l : res.getLabels())
+					n = Math.max(n, l);
+				most = Math.max(most, n);
+			}
+			if(res.maps != null)
+				maps = res.maps.length;
+			for(int z = 1; z <= nz; z++) {
+				Result s = res.getSlice(z - 1);
+				String label = "z" + z + (nt > 1 ? " t" + t : "");
+				if(image && spec.type != ModelSpec.Output.MAP)
+					out.addSlice(label, objects ? new FloatProcessor(r.width, r.height, toFloat(s.getLabels())) : classImage(s));
+				if(scores && s.confidence != null)
+					map.addSlice(label, new FloatProcessor(r.width, r.height, s.confidence));
+				if((scores || spec.type == ModelSpec.Output.MAP) && s.maps != null)
+					for(int c = 0; c < maps; c++)
+						map.addSlice(label, new FloatProcessor(r.width, r.height, s.maps[c]));
+				List<Roi> found = new ArrayList<>();
+				if(overlay && spec.type != ModelSpec.Output.MAP) {
+					ImageRoi ir = new ImageRoi(r.x, r.y, objects ? labelColors(s.getLabels(), r.width, r.height) : classColors(s));
+					ir.setZeroTransparent(true);
+					ir.setOpacity(0.4);
+					ir.setName(spec.name);
+					found.add(ir);
+				}
+				if(manager && objects) {
+					int before = found.size();
+					outlines(found, s.getLabels(), n, r);
+					for(Roi f : found.subList(before, found.size()))
+						f.setName(f.getName() + " z" + z);
+				}
+				for(Roi f : found) {
+					if(hyper)
+						f.setPosition(0, z, t);
+					else
+						f.setPosition(imp.getStackIndex(1, z, t));
+					if(f instanceof ImageRoi)
+						o.add(f);
+					else
+						rois.add(f);
+				}
+			}
+			if(table && objects)
+				volumeTable(rt, res, n, volume(imp, 1, t, r), r, imp.getCalibration(), frame);
+			else if(table && res.classes != null)
+				classTable(rt, res, imp.getCalibration(), frame);
+		}
+		IJ.showProgress(1);
+		if(out.getSize() > 0)
+			show(imp, objects ? labelStack(out, most) : out, title + (objects ? "-objects" : "-classes"), r, 1, objects ? most : 0, nz, nt, true);
+		if(map.getSize() > 0)
+			show(imp, map, title + (spec.type == ModelSpec.Output.MAP ? "-output" : "-scores"), r, maps, 0, nz, nt, true);
+		if(overlay && o.size() > 0)
+			imp.setOverlay(o);
+		if(!rois.isEmpty()) {
+			RoiManager rm = RoiManager.getRoiManager();
+			for(Roi f : rois)
+				rm.addRoi(f);
+		}
+		if(table && rt.size() > 0)
+			rt.show((objects ? "Objects of " : "Classes of ") + title);
+	}
+
+	private static String volume(Calibration cal) {
+		return "Volume (" + (cal.getUnit().isBlank() ? "pixel" : cal.getUnit()) + "^3)";
+	}
+
+	private static void volumeTable(ResultsTable rt, Result res, int n, Source src, Rectangle r, Calibration cal, int frame) {
+		int w = res.width, h = res.height;
+		int[] labels = res.getLabels(), first = new int[n + 1], last = new int[n + 1];
+		float[] v = src.read(0, 0, 0, 0, w, h, res.depth);
+		double[] count = new double[n + 1], x = new double[n + 1], y = new double[n + 1], z = new double[n + 1], sum = new double[n + 1], score = new double[n + 1];
+		for(int i = 0; i < labels.length; i++) {
+			int l = labels[i], s = i / (w * h);
+			if(l == 0)
+				continue;
+			if(count[l]++ == 0)
+				first[l] = s + 1;
+			last[l] = s + 1;
+			x[l] += i % w + 0.5;
+			y[l] += i / w % h + 0.5;
+			z[l] += s;
+			sum[l] += v[i];
+			score[l] += res.getScore(i);
+		}
+		for(int l = 1; l <= n; l++) {
+			rt.incrementCounter();
+			if(frame > 0)
+				rt.addValue("Frame", frame);
+			rt.addValue("Object", l);
+			rt.addValue(volume(cal), count[l] * cal.pixelWidth * cal.pixelHeight * cal.pixelDepth);
+			rt.addValue("Voxels", count[l]);
+			rt.addValue("Mean", sum[l] / count[l]);
+			rt.addValue("X", cal.getX(x[l] / count[l] + r.x));
+			rt.addValue("Y", cal.getY(y[l] / count[l] + r.y));
+			rt.addValue("Z", cal.getZ(z[l] / count[l]));
+			rt.addValue("First slice", first[l]);
+			rt.addValue("Last slice", last[l]);
+			rt.addValue("Score", score[l] / count[l]);
+		}
+	}
+
 	private static boolean objects(ModelSpec spec) {
 		return spec.type == ModelSpec.Output.STARDIST || spec.type.isDetector() || spec.type == ModelSpec.Output.PROBABILITY
 				|| spec.type == ModelSpec.Output.BOUNDARIES;
@@ -776,6 +955,8 @@ public class AI_Model implements PlugIn {
 			b[l][3] = y;
 		}
 		for(int l = 1; l <= n; l++) {
+			if(b[l] == null)
+				continue; // not in this slice of a stack
 			int bw = b[l][2] - b[l][0] + 1, bh = b[l][3] - b[l][1] + 1;
 			ByteProcessor bp = new ByteProcessor(bw, bh);
 			for(int y = 0; y < bh; y++)
@@ -872,12 +1053,12 @@ public class AI_Model implements PlugIn {
 		for(int c = 0; c < n.length; c++) {
 			rt.incrementCounter();
 			if(slice > 0)
-				rt.addValue("Slice", slice);
+				rt.addValue(res.depth > 1 ? "Frame" : "Slice", slice);
 			rt.addValue("Class", c);
 			rt.addValue("Name", res.spec.getClassName(c));
 			rt.addValue("Pixels", n[c]);
 			rt.addValue("Percent", 100.0 * n[c] / res.classes.length);
-			rt.addValue(area(cal), n[c] * cal.pixelWidth * cal.pixelHeight);
+			rt.addValue(res.depth > 1 ? volume(cal) : area(cal), n[c] * cal.pixelWidth * cal.pixelHeight * (res.depth > 1 ? cal.pixelDepth : 1));
 			rt.addValue("Mean score", n[c] == 0 ? Double.NaN : sum[c] / n[c]);
 		}
 	}

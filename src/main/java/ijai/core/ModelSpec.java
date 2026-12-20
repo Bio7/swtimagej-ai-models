@@ -119,6 +119,10 @@ public final class ModelSpec {
 	public int minTile = 1, multiple = 1, fixedWidth, fixedHeight;
 	/** The tiles of large images and their overlap on each side. */
 	public int tile = 1024, overlap = 64;
+	/** The same for the slices of 3D models. */
+	public int minDepth = 1, multipleDepth = 1, fixedDepth, tileDepth = 64, overlapDepth = 8;
+	/** 3D models: the usual tile and overlap. */
+	public static final int TILE_3D = 256, OVERLAP_3D = 32;
 	/** The channels are blue, green, red (as of OpenCV). */
 	public boolean bgr;
 	/** Detection models: the whole image is scaled to the size of the model (else: tiles in full resolution). */
@@ -149,6 +153,31 @@ public final class ModelSpec {
 			if(mean <= 0 || mean >= 1 || std >= 1)
 				return false;
 		}
+		return true;
+	}
+
+	/** True for models that use all slices of a stack together. */
+	public boolean is3D() {
+		return inputAxes != null && inputAxes.indexOf('z') >= 0;
+	}
+
+	/**
+	 * Makes the tiles of a 3D model smaller if the computer has not enough memory for them; memory: of the computer in
+	 * bytes. Only for tiles of the usual size, not for others in the description. True if they are smaller now.
+	 */
+	public boolean fitTiles(int width, int height, int depth, double memory) {
+		if(!is3D() || tile != TILE_3D || fixedWidth > 0 || memory <= 0)
+			return false;
+		/* Measured with U-Nets: up to 10 KB for each voxel; a part of the memory is for the others */
+		double voxels = memory * 0.65 / 10000;
+		int step = Math.max(16, multiple), d = fixedDepth > 0 ? fixedDepth : Math.max(minDepth, Math.min(tileDepth, depth));
+		int t = tile;
+		while(t - step >= Math.max(64, minTile) && (double)Math.min(t, width) * Math.min(t, height) * d > voxels)
+			t -= step;
+		if(t == tile)
+			return false;
+		tile = t;
+		overlap = Math.min(overlap, t / 4);
 		return true;
 	}
 
@@ -198,9 +227,9 @@ public final class ModelSpec {
 			throw new OnnxException("The output channel of the borders is missing in the description of the model");
 		if(inputAxes != null && (!inputAxes.contains("x") || !inputAxes.matches("[a-z]+")))
 			throw new OnnxException("The input axes \"" + inputAxes + "\" are not supported: they need an x, e.g. \"bcyx\", \"byxc\" or \"bcx\" (a signal)");
-		if(inputAxes != null && inputAxes.contains("z"))
-			throw new OnnxException("3D models (axes \"" + inputAxes + "\") are not supported");
-		if(multiple < 1 || tile < 1 || overlap < 0)
+		if(is3D() && (isSignal() || type == Output.STARDIST || type.isDetector()))
+			throw new OnnxException("3D models (axes \"" + inputAxes + "\") of the type " + type.id + " are not supported");
+		if(multiple < 1 || tile < 1 || overlap < 0 || multipleDepth < 1 || tileDepth < 1 || overlapDepth < 0)
 			throw new OnnxException("Wrong tile sizes in the description of the model");
 	}
 
@@ -251,8 +280,12 @@ public final class ModelSpec {
 			}
 		s.minTile = (int)number(tiles.get("min"), 1);
 		s.multiple = (int)number(tiles.get("multiple"), 1);
-		s.tile = (int)number(tiles.get("size"), s.tile);
-		s.overlap = (int)number(tiles.get("overlap"), s.overlap);
+		s.tile = (int)number(tiles.get("size"), s.is3D() ? TILE_3D : s.tile);
+		s.overlap = (int)number(tiles.get("overlap"), s.is3D() ? OVERLAP_3D : s.overlap);
+		s.minDepth = (int)number(tiles.get("min_depth"), 1);
+		s.multipleDepth = (int)number(tiles.get("multiple_depth"), 1);
+		s.tileDepth = (int)number(tiles.get("depth"), s.tileDepth);
+		s.overlapDepth = (int)number(tiles.get("overlap_depth"), s.overlapDepth);
 		s.fit = tiles.get("fit") instanceof Boolean b ? b : s.type.isDetector();
 		return s;
 	}
@@ -304,6 +337,7 @@ public final class ModelSpec {
 		b.append(classNames.isEmpty() ? "]" : "\n    ]").append("\n  },\n");
 		b.append("  \"tiles\": { \"size\": ").append(tile).append(", \"overlap\": ").append(overlap).append(", \"multiple\": ").append(multiple)
 				.append(", \"min\": ").append(minTile)
+				.append(is3D() ? ", \"depth\": " + tileDepth + ", \"overlap_depth\": " + overlapDepth + ", \"multiple_depth\": " + multipleDepth + ", \"min_depth\": " + minDepth : "")
 				.append(type.isDetector() ? ", \"fit\": " + fit : "").append(" }\n}\n");
 		return b.toString();
 	}
@@ -364,16 +398,13 @@ public final class ModelSpec {
 			char c = s.inputAxes.charAt(i);
 			if(c == 'c')
 				s.channels = a.get("channel_names") instanceof List<?> l ? l.size() : (int)number(a.get("size"), 0);
-			if(c != 'x' && c != 'y')
+			if(c == 'b' || c == 'c')
 				continue;
-			if(a.get("size") instanceof Double d) {
-				if(c == 'x')
-					s.fixedWidth = d.intValue();
-				else
-					s.fixedHeight = d.intValue();
-			} else {
+			if(a.get("size") instanceof Double d)
+				s.fixed(c, d.intValue());
+			else {
 				Map<?, ?> size = map(a.get("size"));
-				s.size((int)number(size.get("min"), 1), (int)number(size.get("step"), 1));
+				s.size(c, (int)number(size.get("min"), 1), (int)number(size.get("step"), 1));
 			}
 		}
 		/* Format 0.4: shape as a list, or min and step for each axis */
@@ -386,17 +417,20 @@ public final class ModelSpec {
 				Object step = map(in.get("shape")).get("step") instanceof List<?> st && i < st.size() ? st.get(i) : null;
 				if(c == 'c')
 					s.channels = (int)number(min.get(i), 0);
-				else if(c == 'x' || c == 'y')
-					s.size((int)number(min.get(i), 1), (int)number(step, 1));
+				else
+					s.size(c, (int)number(min.get(i), 1), (int)number(step, 1));
 			}
 		s.preprocessing = steps(in.get("preprocessing"), s.inputAxes);
 		/* The output: the postprocessing and the number of channels */
 		List<Map<?, ?>> outAxes = new ArrayList<>();
 		s.outputAxes = axes(out.get("axes"), outAxes);
-		int halo = 0, outChannels = 0;
+		int halo = 0, haloDepth = 0, outChannels = 0;
 		for(int i = 0; i < outAxes.size(); i++) {
 			Map<?, ?> a = outAxes.get(i);
-			halo = Math.max(halo, (int)number(a.get("halo"), 0));
+			if(s.outputAxes.charAt(i) == 'z')
+				haloDepth = (int)number(a.get("halo"), 0);
+			else
+				halo = Math.max(halo, (int)number(a.get("halo"), 0));
 			if(s.outputAxes.charAt(i) == 'c' && a.get("channel_names") instanceof List<?> l) {
 				outChannels = l.size();
 				for(Object n : l)
@@ -412,9 +446,16 @@ public final class ModelSpec {
 			}
 		}
 		if(out.get("halo") instanceof List<?> l)
-			for(Object h : l)
-				halo = Math.max(halo, (int)number(h, 0));
-		if(halo > 0)
+			for(int i = 0; i < l.size(); i++)
+				if(i < s.outputAxes.length() && s.outputAxes.charAt(i) == 'z')
+					haloDepth = (int)number(l.get(i), 0);
+				else
+					halo = Math.max(halo, (int)number(l.get(i), 0));
+		if(s.is3D()) {
+			s.tile = TILE_3D;
+			s.overlap = Math.max(halo, OVERLAP_3D);
+			s.overlapDepth = Math.max(haloDepth, s.overlapDepth);
+		} else if(halo > 0)
 			s.overlap = Math.max(halo, 32); // some models give 8, which leaves seams
 		Map<?, ?> star = map(map(m.get("config")).get("stardist"));
 		for(Step p : steps(out.get("postprocessing"), s.outputAxes)) {
@@ -434,13 +475,16 @@ public final class ModelSpec {
 		if(s.type == Output.STARDIST)
 			s.classNames.clear();
 		else {
+			String about = (s.name + " " + s.description + " " + m.get("tags")).toLowerCase(Locale.ROOT);
 			boolean semantic = String.valueOf(m.get("tags")).contains("semantic-segmentation");
-			if(s.activation.equals("softmax") || semantic && outChannels > 1)
+			if(outChannels == 2 && about.contains("nuclei and their boundaries"))
+				s.boundaries(about, outChannels);
+			else if(s.activation.equals("softmax") || semantic && outChannels > 1)
 				s.type = Output.CLASSES;
 			else if(s.activation.equals("sigmoid") && outChannels <= 1)
 				s.type = Output.PROBABILITY;
 			else
-				s.boundaries(String.valueOf(m.get("tags")), outChannels);
+				s.boundaries(about, outChannels);
 			for(int i = 0; i < s.classNames.size(); i++)
 				if(s.classNames.get(i).equalsIgnoreCase("background"))
 					s.background = i;
@@ -450,20 +494,43 @@ public final class ModelSpec {
 
 	/* The models of bioimage.io that give the borders of objects; the format has no field for it */
 	private void boundaries(String tags, int n) {
-		if(n == 2 && tags.contains("instance-segmentation")) {
+		/* The names of the channels say it best */
+		int b = -1, f = -1;
+		for(int i = classNames.size() - 1; i >= 0; i--) {
+			String c = classNames.get(i).toLowerCase(Locale.ROOT);
+			if(c.matches("boundar(y|ies)|borders?|membranes?"))
+				b = i;
+			if(c.equals("foreground"))
+				f = i;
+		}
+		if(b >= 0) {
+			objects = f;
+			borders = b;
+			if(f < 0) {
+				gap = GAP;
+				threshold = WALLS;
+			}
+			type = Output.BOUNDARIES;
+			minSize = SMALLEST;
+			return;
+		}
+		if(n == 2 && (tags.contains("instance-segmentation") || tags.contains("their boundaries") || tags.contains("foreground and boundary"))) {
 			objects = 0;
 			borders = 1;
 		} else if(n == 3 && tags.contains("nucleus-segmentation")) { // HPA: background, borders, cells or nuclei
 			objects = 2;
 			borders = 1;
 			gap = GAP;
-		} else if(n == 1 && tags.contains("cell-membrane")) { // PlantSeg
+		} else if(n == 1 && (tags.contains("cell-membrane") || tags.contains("cell-boundaries") || tags.contains("instance-segmentation"))) { // PlantSeg, MorphoGraphX
 			objects = -1;
 			borders = 0;
 			gap = GAP;
 			threshold = WALLS;
-		} else
+		} else {
+			if(n == 1 && name.toLowerCase(Locale.ROOT).contains("nuclei") && tags.contains("semantic-segmentation"))
+				type = Output.PROBABILITY;
 			return;
+		}
 		type = Output.BOUNDARIES;
 		minSize = SMALLEST;
 	}
@@ -474,9 +541,14 @@ public final class ModelSpec {
 		return file == null || !file.startsWith("http") ? file : file.replaceFirst("[?#].*", "").replaceFirst("/content$", "").replaceFirst(".*/", "");
 	}
 
-	private void size(int min, int step) {
-		multiple = Math.max(multiple, Math.max(1, step));
-		minTile = Math.max(minTile, min);
+	private void size(char axis, int min, int step) {
+		if(axis == 'z') {
+			multipleDepth = Math.max(1, step);
+			minDepth = Math.max(1, min);
+		} else if(axis == 'x' || axis == 'y') {
+			multiple = Math.max(multiple, Math.max(1, step));
+			minTile = Math.max(minTile, min);
+		}
 	}
 
 	private void fixed(char axis, int n) {
@@ -486,6 +558,10 @@ public final class ModelSpec {
 			fixedWidth = n;
 		else if(axis == 'y')
 			fixedHeight = n;
+		else if(axis == 'z')
+			fixedDepth = n;
+		else if(axis != 'b' && n > 1)
+			throw new OnnxException("The axis " + axis + " of the input has the size " + n + ": not supported");
 	}
 
 	/* The axes as letters: a text "bcyx", or a list of maps with id and type */
@@ -540,17 +616,19 @@ public final class ModelSpec {
 			if(model.getInputs().get(i).name.equals(input))
 				in = i;
 		long[] shape = model.getInputs().get(in).shape;
-		if(inputAxes == null)
+		if(inputAxes == null) {
 			inputAxes = guessAxes(shape);
+			if(is3D()) {
+				tile = TILE_3D;
+				overlap = OVERLAP_3D;
+			}
+		}
 		if(inputAxes.length() != shape.length)
 			throw new OnnxException("The input of the model has " + shape.length + " axes, the description \"" + inputAxes + "\"");
 		for(int i = 0; i < shape.length; i++)
 			if(shape[i] > 0) {
 				char c = inputAxes.charAt(i);
-				if(c == 'c' || c == 'x' || c == 'y')
-					fixed(c, (int)shape[i]);
-				else if(shape[i] != 1 && c != 'b')
-					throw new OnnxException("The axis " + c + " of the input has the size " + shape[i] + ": not supported");
+				fixed(c, (int)shape[i]);
 			}
 		if(channels < 1)
 			channels = type.isDetector() ? 3 : 1;
@@ -704,6 +782,8 @@ public final class ModelSpec {
 	}
 
 	private static String guessAxes(long[] s) {
+		if(s.length == 5)
+			return s[4] > 0 && s[4] <= 4 && !(s[1] > 0 && s[1] <= 4) ? "bzyxc" : "bczyx";
 		if(s.length == 4)
 			return s[3] > 0 && s[3] <= 4 && !(s[1] > 0 && s[1] <= 4) ? "byxc" : "bcyx";
 		if(s.length == 3)
