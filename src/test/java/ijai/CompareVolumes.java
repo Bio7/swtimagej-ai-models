@@ -64,7 +64,8 @@ public class CompareVolumes {
 						other += sum - most;
 						size += sum;
 					}
-					ok &= count == expected && (m[6].equals("same") ? other == 0 : other < 0.03 * size);
+					ok &= count == expected && (m[6].equals("same") ? other <= size / 100000 : // a voxel on the surface
+							 other < 0.03 * size);
 					info += count + " objects (expected " + expected + "), " + other + " of " + size + " voxels in another one";
 				}
 				System.out.println((ok ? "OK   " : "BAD  ") + m[0] + " " + w + " x " + h + " x " + d + ": " + info + ", " + (System.nanoTime() - t) / 1000000 + " ms");

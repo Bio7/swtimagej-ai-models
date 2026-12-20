@@ -107,6 +107,8 @@ public final class ModelSpec {
 	public List<Integer> classColors = new ArrayList<>();
 	/** The number of the background class (not shown), or -1. */
 	public int background = -1;
+	/** STARDIST with stacks: the size of the objects in z, y, x relative to each other, as used for the training. */
+	public double[] anisotropy = {1, 1, 1};
 	/** The probability threshold of objects, the overlap allowed between StarDist objects. */
 	public double threshold = 0.5, overlapThreshold = 0.4;
 	/** BOUNDARIES: the channels of the output with the objects (-1: none) and their borders. */
@@ -227,8 +229,10 @@ public final class ModelSpec {
 			throw new OnnxException("The output channel of the borders is missing in the description of the model");
 		if(inputAxes != null && (!inputAxes.contains("x") || !inputAxes.matches("[a-z]+")))
 			throw new OnnxException("The input axes \"" + inputAxes + "\" are not supported: they need an x, e.g. \"bcyx\", \"byxc\" or \"bcx\" (a signal)");
-		if(is3D() && (isSignal() || type == Output.STARDIST || type.isDetector()))
+		if(is3D() && (isSignal() || type.isDetector()))
 			throw new OnnxException("3D models (axes \"" + inputAxes + "\") of the type " + type.id + " are not supported");
+		if(anisotropy.length != 3 || !(Math.min(anisotropy[0], Math.min(anisotropy[1], anisotropy[2])) > 0))
+			throw new OnnxException("The anisotropy in the description of the model needs three values above 0 (z, y, x)");
 		if(multiple < 1 || tile < 1 || overlap < 0 || multipleDepth < 1 || tileDepth < 1 || overlapDepth < 0)
 			throw new OnnxException("Wrong tile sizes in the description of the model");
 	}
@@ -260,6 +264,8 @@ public final class ModelSpec {
 		s.bgr = in.get("bgr") instanceof Boolean b ? b : s.type == Output.YOLOX;
 		s.threshold = number(out.get("threshold"), s.threshold);
 		s.overlapThreshold = number(out.get("overlap_threshold"), s.overlapThreshold);
+		if(out.get("anisotropy") != null)
+			s.anisotropy = numbers(out.get("anisotropy"));
 		s.minSize = (int)number(out.get("min_size"), s.type == Output.BOUNDARIES ? SMALLEST : 1);
 		s.objects = (int)number(out.get("objects"), 0);
 		s.borders = (int)number(out.get("borders"), 1);
@@ -288,6 +294,10 @@ public final class ModelSpec {
 		s.overlapDepth = (int)number(tiles.get("overlap_depth"), s.overlapDepth);
 		s.fit = tiles.get("fit") instanceof Boolean b ? b : s.type.isDetector();
 		return s;
+	}
+
+	private static double[] numbers(Object o) {
+		return o instanceof List<?> l ? l.stream().mapToDouble(v -> number(v, 0)).toArray() : new double[0];
 	}
 
 	private static Integer color(String c) {
@@ -328,6 +338,8 @@ public final class ModelSpec {
 		b.append(",\n    \"min_size\": ").append(minSize).append(",\n    \"background\": ").append(background);
 		if(type == Output.BOUNDARIES)
 			b.append(",\n    \"objects\": ").append(objects).append(",\n    \"borders\": ").append(borders).append(",\n    \"gap\": ").append(value(gap));
+		if(type == Output.STARDIST && is3D())
+			b.append(",\n    \"anisotropy\": [").append(value(anisotropy[0])).append(", ").append(value(anisotropy[1])).append(", ").append(value(anisotropy[2])).append("]");
 		if(outputScale != 1)
 			b.append(",\n    \"scale\": ").append(value(outputScale));
 		b.append(",\n    \"classes\": [");
@@ -382,7 +394,8 @@ public final class ModelSpec {
 		Map<?, ?> weights = map(m.get("weights"));
 		String onnx = weights(weights, "onnx"), torch = weights(weights, "torchscript");
 		if(onnx == null && torch == null)
-			throw new OnnxException("The model " + s.name + " has neither ONNX nor TorchScript weights (only " + weights.keySet() + ")");
+			throw new OnnxException("The model " + s.name + " has neither ONNX nor TorchScript weights (only " + weights.keySet() + ")"
+					+ (map(m.get("config")).containsKey("stardist") ? ": convert it with tools/stardist2onnx.py" : ""));
 		s.file = Path.of(onnx == null || torch != null && !Files.exists(dir.resolve(onnx)) && Files.exists(dir.resolve(torch)) ? torch : onnx);
 		List<?> inputs = m.get("inputs") instanceof List<?> l ? l : List.of(), outputs = m.get("outputs") instanceof List<?> l ? l : List.of();
 		if(inputs.size() != 1 || outputs.isEmpty())
@@ -472,9 +485,16 @@ public final class ModelSpec {
 			s.threshold = number(th.get("prob"), s.threshold);
 			s.overlapThreshold = number(th.get("nms"), s.overlapThreshold);
 		}
-		if(s.type == Output.STARDIST)
+		if(s.type == Output.STARDIST) {
 			s.classNames.clear();
-		else {
+			Map<?, ?> rays = map(map(star.get("config")).get("rays_json")), a = map(rays.get("kwargs"));
+			if(s.is3D() && !text(rays.get("name"), "Rays_GoldenSpiral").equals("Rays_GoldenSpiral"))
+				throw new OnnxException("StarDist models with rays of the type " + rays.get("name") + " are not supported (only Rays_GoldenSpiral)");
+			if(a.get("anisotropy") != null)
+				s.anisotropy = numbers(a.get("anisotropy"));
+			if(s.is3D()) // enough room between the overlaps
+				s.tileDepth = Math.max(s.tileDepth, 3 * s.overlapDepth);
+		} else {
 			String about = (s.name + " " + s.description + " " + m.get("tags")).toLowerCase(Locale.ROOT);
 			boolean semantic = String.valueOf(m.get("tags")).contains("semantic-segmentation");
 			if(outChannels == 2 && about.contains("nuclei and their boundaries"))

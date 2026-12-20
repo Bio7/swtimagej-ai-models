@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -326,6 +327,7 @@ public class AI_Model implements PlugIn {
 		gd.addNumericField("Tile size", s.tile, 0);
 		gd.addNumericField("Tile overlap", s.overlap, 0);
 		gd.addNumericField("Slices of a tile (3D, axes with z)", s.tileDepth, 0);
+		gd.addStringField("Anisotropy z, y, x (3D stardist):", IJ.d2s(s.anisotropy[0], 2) + ", " + IJ.d2s(s.anisotropy[1], 2) + ", " + IJ.d2s(s.anisotropy[2], 2), 12);
 		gd.addNumericField("Size multiple of", s.isSignal() ? 1 : 32, 0);
 		gd.showDialog();
 		if(gd.wasCanceled())
@@ -362,6 +364,13 @@ public class AI_Model implements PlugIn {
 				s.overlap = ModelSpec.OVERLAP_3D;
 			}
 		}
+		try {
+			s.anisotropy = Arrays.stream(gd.getNextString().split(",")).mapToDouble(v -> Double.parseDouble(v.strip())).toArray();
+		} catch(NumberFormatException e) {
+			throw new OnnxException("The anisotropy needs three numbers: z, y, x");
+		}
+		if(s.anisotropy.length != 3)
+			throw new OnnxException("The anisotropy needs three numbers: z, y, x");
 		s.multiple = (int)gd.getNextNumber();
 		if(gd.invalidNumber())
 			throw new OnnxException("Invalid number");
@@ -813,6 +822,8 @@ public class AI_Model implements PlugIn {
 			score[l] += res.getScore(i);
 		}
 		for(int l = 1; l <= n; l++) {
+			if(count[l] == 0)
+				continue; // covered by others
 			rt.incrementCounter();
 			if(frame > 0)
 				rt.addValue("Frame", frame);

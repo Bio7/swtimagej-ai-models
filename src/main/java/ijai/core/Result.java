@@ -54,6 +54,9 @@ public final class Result {
 	public boolean raw;
 	/** STARDIST: the objects. */
 	public List<StarDist.Star> stars;
+	/** STARDIST with stacks: the objects. */
+	public List<StarDist3D.Body> bodies;
+	StarDist3D polyhedra;
 
 	/** Detection models: the objects, the one with the best score first. */
 	public List<Detection> detections;
@@ -98,8 +101,10 @@ public final class Result {
 		return r;
 	}
 
-	/** The score of a pixel of an object: PROBABILITY, BOUNDARIES. */
+	/** The score of a pixel of an object: PROBABILITY, BOUNDARIES, STARDIST with stacks. */
 	public float getScore(int i) {
+		if(bodies != null)
+			return bodies.get(getLabels()[i] - 1).probability;
 		if(spec.type == ModelSpec.Output.BOUNDARIES)
 			return spec.objects < 0 ? 1 - maps[spec.borders][i] : maps[spec.objects][i];
 		return maps[0][i];
@@ -110,6 +115,8 @@ public final class Result {
 			return Boundaries.segment(spec.objects < 0 ? null : maps[spec.objects], maps[spec.borders], width, height, depth, distance, (float)spec.threshold, (float)spec.gap, spec.minSize);
 		if(stars != null)
 			return StarDist.labels(stars, width, height);
+		if(bodies != null)
+			return polyhedra.labels(bodies, width, height, depth);
 		if(detections != null) {
 			int[] labels = new int[width * height];
 			for(int i = detections.size() - 1; i >= 0; i--) {

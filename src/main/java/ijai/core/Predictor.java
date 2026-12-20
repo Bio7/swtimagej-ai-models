@@ -72,6 +72,10 @@ public final class Predictor {
 		return spec;
 	}
 
+	private static int up(int v, int multiple) {
+		return Tiles.up(v, multiple);
+	}
+
 	/* The tiles along an axis: their starts, size, and the limits of the parts that are used */
 	static final class Tiles {
 
@@ -98,6 +102,11 @@ public final class Predictor {
 			limit[n] = length;
 		}
 
+		/* The end of the last tile, after the image if it is mirrored there */
+		int end() {
+			return start[start.length - 1] + size;
+		}
+
 		static int up(int v, int multiple) {
 			return (v + multiple - 1) / multiple * multiple;
 		}
@@ -122,22 +131,27 @@ public final class Predictor {
 		Preprocessing scale = new Preprocessing(spec.preprocessing, source, channel);
 		if(detector != null)
 			return detector.predict(source, scale, channel, progress);
-		int multiple = spec.multiple;
+		int multiple = spec.multiple, multipleDepth = spec.multipleDepth;
 		while(true) {
 			Tiles tx = new Tiles(w, spec.fixedWidth, spec.tile, spec.minTile, multiple, spec.overlap);
 			Tiles ty = spec.isSignal() ? new Tiles(1, 1, 1, 1, 1, 0) : new Tiles(h, spec.fixedHeight, spec.tile, spec.minTile, multiple, spec.overlap);
-			Tiles tz = inZ < 0 ? new Tiles(1, 1, 1, 1, 1, 0) : new Tiles(d, spec.fixedDepth, spec.tileDepth, spec.minDepth, spec.multipleDepth, spec.overlapDepth);
+			Tiles tz = inZ < 0 ? new Tiles(1, 1, 1, 1, 1, 0) : new Tiles(d, spec.fixedDepth, spec.tileDepth, spec.minDepth, multipleDepth, spec.overlapDepth);
 			Collector all = new Collector(w, h, d, source.getSliceDistance());
-			int count = tx.start.length * ty.start.length * tz.start.length, grid = 1;
-			for(int i = 0; i < count && grid > 0; i++) {
+			int count = tx.start.length * ty.start.length * tz.start.length;
+			boolean fits = true;
+			for(int i = 0; i < count && fits; i++) {
 				if(progress != null && !progress.update((double)i / count))
 					throw new OnnxException("Cancelled");
 				int cx = i % tx.start.length, cy = i / tx.start.length % ty.start.length, cz = i / tx.start.length / ty.start.length;
 				Tensor[] out = model.run(new Tensor[]{input(source, scale, channel, tx.start[cx], ty.start[cy], tz.start[cz], tx.size, ty.size, tz.size)}, outputs);
-				grid = all.add(out, tx, ty, tz, cx, cy, cz, multiple);
+				fits = all.add(out, tx, ty, tz, cx, cy, cz, multiple, multipleDepth);
 			}
-			if(grid <= 0) {
-				multiple *= -grid; // StarDist with a grid: the tiles must fit it
+			if(!fits) {
+				/* StarDist with a grid: the tiles must fit it */
+				if(multiple % all.grid != 0)
+					multiple *= all.grid;
+				if(multipleDepth % all.gridDepth != 0)
+					multipleDepth *= all.gridDepth;
 				continue;
 			}
 			if(progress != null)
@@ -208,6 +222,8 @@ public final class Predictor {
 		final Result r;
 		final int w, h, d;
 		StarDist stars;
+		StarDist3D bodies;
+		int grid = 1, gridDepth = 1;
 
 		Collector(int w, int h, int d, double distance) {
 			this.w = w;
@@ -217,7 +233,7 @@ public final class Predictor {
 		}
 
 		/* Returns the grid of the output (1), or the negative factor that the tiles must be a multiple of */
-		int add(Tensor[] out, Tiles tx, Tiles ty, Tiles tz, int cx, int cy, int cz, int multiple) {
+		boolean add(Tensor[] out, Tiles tx, Tiles ty, Tiles tz, int cx, int cy, int cz, int multiple, int multipleDepth) {
 			Tensor t = out[0];
 			String axes = spec.outputAxes;
 			if(t.shape.length != axes.length())
@@ -231,26 +247,43 @@ public final class Predictor {
 			int sx = step(t.shape, iX), sy = iY < 0 ? 0 : step(t.shape, iY), sz = iZ < 0 ? 0 : step(t.shape, iZ), sc = iC < 0 ? 0 : step(t.shape, iC);
 			int x0 = tx.limit[cx], x1 = tx.limit[cx + 1], y0 = ty.limit[cy], y1 = ty.limit[cy + 1], z0 = tz.limit[cz], z1 = tz.limit[cz + 1], oz = tz.start[cz], ox = tx.start[cx], oy = ty.start[cy];
 			if(spec.type == ModelSpec.Output.STARDIST) {
-				int grid = tx.size / ow;
-				if(grid < 1 || grid * ow != tx.size || grid * oh != ty.size)
-					throw new OnnxException("The output " + t + " doesn't fit the tile " + tx.size + " x " + ty.size);
-				if(multiple % grid != 0 && tx.start.length * ty.start.length > 1)
-					return -grid;
+				grid = tx.size / ow;
+				gridDepth = tz.size / od;
+				if(grid < 1 || grid * ow != tx.size || grid * oh != ty.size || gridDepth < 1 || gridDepth * od != tz.size)
+					throw new OnnxException("The output " + t + " doesn't fit the tile " + tx.size + " x " + ty.size + (inZ < 0 ? "" : " x " + tz.size));
+				if(multiple % grid != 0 && tx.start.length * ty.start.length > 1 || multipleDepth % gridDepth != 0 && tz.start.length > 1)
+					return false;
 				Tensor d = out.length > 1 ? out[1] : t;
 				int rays = out.length > 1 ? (int)d.shape[iC] : n - 1, dx = step(d.shape, iX), dy = step(d.shape, iY), dc = step(d.shape, iC);
 				if(rays < 3)
 					throw new OnnxException("The output " + t + " is not the one of a StarDist model (the probability and the distances)");
+				if(inZ >= 0) {
+					if(bodies == null)
+						bodies = new StarDist3D(spec.threshold, rays, spec.anisotropy);
+					int ds = step(d.shape, iZ);
+					/* As in StarDist: not at the outermost 2 voxels of the output, with the mirrored ones */
+					int ex = tx.end() - 2 * grid, ey = ty.end() - 2 * grid, ez = tz.end() - 2 * gridDepth;
+					for(int z = up(z0, gridDepth); z < z1; z += gridDepth)
+						for(int y = up(y0, grid); y < y1; y += grid)
+							for(int x = up(x0, grid); x < x1; x += grid) {
+								if(x < 2 * grid || y < 2 * grid || z < 2 * gridDepth || x >= ex || y >= ey || z >= ez)
+									continue;
+								int px = (x - ox) / grid, py = (y - oy) / grid, pz = (z - oz) / gridDepth;
+								bodies.add(x, y, z, t.data[pz * sz + py * sy + px * sx], d.data, pz * ds + py * dy + px * dx + (out.length > 1 ? 0 : dc), dc);
+							}
+					return true;
+				}
 				if(stars == null)
 					stars = new StarDist(spec.threshold, rays);
-				for(int y = (y0 + grid - 1) / grid * grid; y < y1; y += grid)
-					for(int x = (x0 + grid - 1) / grid * grid; x < x1; x += grid) {
+				for(int y = up(y0, grid); y < y1; y += grid)
+					for(int x = up(x0, grid); x < x1; x += grid) {
 						/* As in StarDist: not at the outermost 2 pixels of the output */
 						if(x < 2 * grid || y < 2 * grid || x >= w - 2 * grid || y >= h - 2 * grid)
 							continue;
 						int px = (x - ox) / grid, py = (y - oy) / grid;
 						stars.add(x, y, t.data[py * sy + px * sx], d.data, py * dy + px * dx + (out.length > 1 ? 0 : dc), dc);
 					}
-				return 1;
+				return true;
 			}
 			boolean classes = spec.type == ModelSpec.Output.CLASSES, numbers = classes && n == 1 && model.getOutputs().get(outputs[0]).isInteger();
 			if(classes && r.classes == null) {
@@ -296,7 +329,7 @@ public final class Predictor {
 						}
 					}
 			}
-			return 1;
+			return true;
 		}
 
 		private void memory(double bytes) {
@@ -377,7 +410,12 @@ public final class Predictor {
 			raw();
 			if(spec.type == ModelSpec.Output.BOUNDARIES && Math.max(spec.objects, spec.borders) >= r.maps.length)
 				throw new OnnxException("The model has only " + r.maps.length + " output channels, the description says: objects " + spec.objects + ", borders " + spec.borders + " (the first: 0)");
-			if(spec.type == ModelSpec.Output.STARDIST) {
+			if(bodies != null) {
+				r.polyhedra = bodies;
+				r.bodies = bodies.select(spec.overlapThreshold);
+				if(spec.minSize > 1)
+					r.bodies.removeIf(b -> b.getVolume() < spec.minSize);
+			} else if(spec.type == ModelSpec.Output.STARDIST) {
 				r.stars = stars.select(spec.overlapThreshold);
 				if(spec.minSize > 1)
 					r.stars.removeIf(s -> s.getArea() < spec.minSize);

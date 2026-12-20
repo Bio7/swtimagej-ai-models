@@ -86,6 +86,20 @@ and finds objects through the slices:
   can give wrong results for them. TorchScript models run there if PyTorch can't compute them on the GPU (the log tells it).
 * With *Add objects to the ROI Manager* there is an outline for each object in each slice.
 
+### StarDist models
+
+StarDist finds roundish objects such as nuclei, in images (2D) and stacks (3D), also if they touch each other.
+
+* The models are made with TensorFlow, which the plugin can't read. `tools/stardist2onnx.py` converts them, 2D and 3D:
+  `python stardist2onnx.py <folder of the model>` (with `config.json`, `weights_best.h5` and `thresholds.json`) writes the
+  `.onnx` file and its description into this folder. It needs the Python environment of StarDist and `pip install onnx`.
+  For a StarDist model of bioimage.io put its `rdf.yaml` and `stardist_weights.h5` into a folder.
+* The thresholds, the directions of the rays and the sizes of the tiles are in the description. The values are scaled to
+  the percentiles 1 and 99.8 of the whole stack, as in the examples of StarDist: change `preprocessing` if the model was
+  trained in another way.
+* Use slices with about the distance of the training data: the model knows the shape of the objects in voxels.
+* 3D: only models with the usual rays (`Rays_GoldenSpiral`). The classes of models with several are left out.
+
 ### TorchScript models
 
 `.pt` files with the network and its weights (TorchScript) run without Python. **Plugins > AI Models > PyTorch...**, or the
@@ -153,6 +167,7 @@ This is in a description beside the model:
 * **activation**: `softmax` or `sigmoid` if the model gives raw scores (logits).
 * `background`: the number of a class that is not shown; a class with this name is used without it.
   `min_size`: leaves out smaller objects and ranges. `overlap_threshold`: of StarDist, YOLO and YOLOX objects.
+  `anisotropy`: of 3D StarDist models, the three numbers z, y, x of their `config.json` (in `rays_json`).
 * `"bgr": true` in **input**: the channels are blue, green, red (the default of `yolox`).
 * `"resolution"` in **input**: the size of a pixel in cm the model was trained with. `"scale"` in **output**: the
   numbers of the type `map` are multiplied by it.
@@ -165,7 +180,7 @@ This is in a description beside the model:
 
 A model without a description runs in a macro with the values of the image as they are.
 
-Not supported: models with several inputs, StarDist and detection models in 3D, and models that need special steps afterwards (e.g. the flows of
+Not supported: models with several inputs, detection models in 3D, and models that need special steps afterwards (e.g. the flows of
 Cellpose): with the type `map` their raw output is shown.
 
 ## Use in other programs
@@ -191,7 +206,8 @@ Copy the SWTImageJ jar to `lib/org.eclipse.swt.imagej.jar` (see `lib/README.txt`
 The test `CompareWithPython` compares with onnxruntime, numpy and the stardist package, `CompareYolo` the objects of
 small models in the layouts of YOLO, YOLOX and RT-DETR; `reference.py` and `yolo.py` in `src/test/python` make the reference data.
 `CompareTorch` runs models of bioimage.io with their own test data, `boundaries.py` compares the objects with
-scikit-image. `CompareVolumes` tests 3D models, with the data of `volume.py`.
+scikit-image. `CompareVolumes` tests 3D models, with the data of `volume.py`,
+and StarDist with stacks (`star3d.py` trains small models and takes the results of the stardist package).
 
 ## Licence
 
