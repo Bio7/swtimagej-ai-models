@@ -14,7 +14,8 @@ cover, a chromatogram, plant cells and the counting of plants.
 
 ## Use
 
-Copy `AI_Models.jar` into the `plugins` folder of SWTImageJ (Java 22 or newer).
+Copy `AI_Models.jar` of the [latest release](https://github.com/Bio7/swtimagej-ai-models/releases/latest) into the `plugins` folder
+of SWTImageJ (Java 22 or newer).
 
 1. **Plugins > AI Models > ONNX Runtime...** downloads the library once (11 - 98 MB, the official release; its
    checksum is tested), or uses a library file that you have. There is no official build for Macs with Intel processor.
