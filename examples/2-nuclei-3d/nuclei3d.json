@@ -1,0 +1,40 @@
+{
+  "name": "StarDist 3D for simulated nuclei",
+  "model": "nuclei3d.onnx",
+  "license": "EPL-2.0",
+  "description": "Trained with simulated nuclei only, not for real images",
+  "input": {
+    "axes": "bzyxc",
+    "channels": 1,
+    "preprocessing": [
+      {
+        "id": "scale_range",
+        "min_percentile": 1,
+        "max_percentile": 99.8,
+        "axes": [
+          "z",
+          "y",
+          "x"
+        ]
+      }
+    ]
+  },
+  "output": {
+    "type": "stardist",
+    "threshold": 0.4461437992759615,
+    "overlap_threshold": 0.3,
+    "anisotropy": [
+      2.0,
+      1.0,
+      1.0
+    ]
+  },
+  "tiles": {
+    "size": 256,
+    "overlap": 46,
+    "multiple": 8,
+    "depth": 78,
+    "overlap_depth": 26,
+    "multiple_depth": 4
+  }
+}

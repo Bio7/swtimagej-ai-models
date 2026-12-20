@@ -5,3 +5,7 @@ target/
 .settings/
 .DS_Store
 __pycache__/
+
+# the models and images of others: see examples/real-models/README.md
+examples/real-models/*/*
+!examples/real-models/*/run.ijm

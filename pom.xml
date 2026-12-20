@@ -5,7 +5,7 @@
 	<modelVersion>4.0.0</modelVersion>
 
 	<groupId>org.swtimagej.plugins</groupId>
-	<artifactId>swtimagej-onnx</artifactId>
+	<artifactId>swtimagej-ai-models</artifactId>
 	<version>0.1.0</version>
 	<packaging>jar</packaging>
 

@@ -5,6 +5,13 @@ plants and land cover in drone images, the peaks of a chromatogram, or any other
 [ONNX Runtime](https://onnxruntime.ai) is called directly with the Foreign Function & Memory API of Java: no Python
 and no further jars are needed. TorchScript models need the library PyTorch, an optional download.
 
+## Examples
+
+The folder [examples](examples) has images with models and macros that run at once: nuclei in images and stacks, land
+cover, a chromatogram, plant cells and the counting of plants.
+
+![Results of the examples](examples/preview.png)
+
 ## Use
 
 Copy `AI_Models.jar` into the `plugins` folder of SWTImageJ (Java 22 or newer).
@@ -208,6 +215,8 @@ small models in the layouts of YOLO, YOLOX and RT-DETR; `reference.py` and `yolo
 `CompareTorch` runs models of bioimage.io with their own test data, `boundaries.py` compares the objects with
 scikit-image. `CompareVolumes` tests 3D models, with the data of `volume.py`,
 and StarDist with stacks (`star3d.py` trains small models and takes the results of the stardist package).
+
+The images and models of the examples are made by `tools/make_examples.py`.
 
 ## Licence
 

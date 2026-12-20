@@ -9,7 +9,8 @@ import java.util.stream.IntStream;
  * Objects from the output of a StarDist model for stacks (Weigert, Schmidt et al., "Star-convex Polyhedra for 3D
  * Object Detection and Segmentation in Microscopy", WACV 2020): each voxel has the probability of an object and the
  * distances to its surface along n rays. Of the polyhedra that overlap, the one with the highest probability is kept.
- * An independent implementation of the published method.
+ * An own implementation of the published method; the directions of the rays are those of the stardist package
+ * (BSD 3-clause licence, see THIRD-PARTY-NOTICES.md), as the models need them.
  */
 public final class StarDist3D {
 

@@ -1,0 +1,31 @@
+{
+  "name": "Peak finder",
+  "model": "peaks.onnx",
+  "license": "EPL-2.0",
+  "description": "Made by hand",
+  "input": {
+    "axes": "bcx",
+    "preprocessing": [
+      {
+        "id": "scale_range",
+        "min_percentile": 0,
+        "max_percentile": 100
+      }
+    ]
+  },
+  "output": {
+    "type": "classes",
+    "activation": "softmax",
+    "min_size": 5,
+    "classes": [
+      "background",
+      {
+        "name": "peak",
+        "color": "#d62728"
+      }
+    ]
+  },
+  "tiles": {
+    "size": 65536
+  }
+}

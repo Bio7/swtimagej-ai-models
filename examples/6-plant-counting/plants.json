@@ -1,0 +1,35 @@
+{
+  "name": "Plants and flowers",
+  "model": "plants.onnx",
+  "license": "EPL-2.0",
+  "description": "Made by hand for the simulated field",
+  "input": {
+    "axes": "bcyx",
+    "channels": 3,
+    "preprocessing": [
+      {
+        "id": "scale_linear",
+        "gain": 0.00392156862745098
+      }
+    ]
+  },
+  "output": {
+    "type": "yolo",
+    "threshold": 0.25,
+    "classes": [
+      {
+        "name": "plant",
+        "color": "#2ca02c"
+      },
+      {
+        "name": "flower",
+        "color": "#d62728"
+      }
+    ]
+  },
+  "tiles": {
+    "size": 320,
+    "overlap": 48,
+    "fit": false
+  }
+}

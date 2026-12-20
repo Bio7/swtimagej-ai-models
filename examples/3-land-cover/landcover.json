@@ -1,0 +1,45 @@
+{
+  "name": "Land cover by colour",
+  "model": "landcover.onnx",
+  "license": "EPL-2.0",
+  "description": "Made by hand for the simulated landscape",
+  "input": {
+    "axes": "bcyx",
+    "preprocessing": [
+      {
+        "id": "scale_linear",
+        "gain": 0.00392156862745098
+      }
+    ]
+  },
+  "output": {
+    "type": "classes",
+    "activation": "softmax",
+    "classes": [
+      {
+        "name": "water",
+        "color": "#285082"
+      },
+      {
+        "name": "soil",
+        "color": "#aa875f"
+      },
+      {
+        "name": "grass",
+        "color": "#82af50"
+      },
+      {
+        "name": "shrub",
+        "color": "#5f7d32"
+      },
+      {
+        "name": "tree",
+        "color": "#1e4b23"
+      }
+    ]
+  },
+  "tiles": {
+    "size": 512,
+    "overlap": 16
+  }
+}

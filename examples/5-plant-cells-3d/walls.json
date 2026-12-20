@@ -1,0 +1,21 @@
+{
+  "name": "Cell walls",
+  "model": "walls.onnx",
+  "license": "EPL-2.0",
+  "description": "Made by hand for the simulated cells",
+  "input": {
+    "axes": "bczyx",
+    "preprocessing": [
+      {
+        "id": "scale_range",
+        "min_percentile": 1,
+        "max_percentile": 99
+      }
+    ]
+  },
+  "output": {
+    "type": "boundaries",
+    "objects": -1,
+    "borders": 0
+  }
+}
