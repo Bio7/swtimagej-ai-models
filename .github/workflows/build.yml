@@ -1,5 +1,5 @@
 # Builds AI_Models.jar against SWTImageJ (from source, branch develop). A tag v<version> (the version of pom.xml)
-# publishes a GitHub Release with the jar and the examples: git tag v0.1.0 && git push origin v0.1.0
+# publishes a GitHub Release with the jar and the examples: git tag v0.2.0 && git push origin v0.2.0
 
 name: Build
 
@@ -112,11 +112,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<'NOTES'
-          Runs trained neural networks (ONNX and TorchScript) on images, stacks and signals: StarDist (2D and 3D), YOLO,
-          YOLOX, RT-DETR, models of bioimage.io and Deepness, and others with a description.
+          Runs trained neural networks (ONNX and TorchScript) on images, stacks and signals: Segment Anything (SAM 2.1,
+          SlimSAM, micro-sam), StarDist (2D and 3D), YOLO, YOLOX, RT-DETR, models of bioimage.io and Deepness, and others
+          with a description.
+
+          **New in 0.2.0:** Segment Anything (objects at a selection, all objects, through stacks, a tool); the window
+          **Plugins > AI Models > Models...** downloads ready models (store of the plugin, bioimage.io model zoo, stores of
+          your own, with a form for new stores); a new dialog for Run AI Model; a user guide in the README.
 
           **Installation:** copy `AI_Models.jar` into the `plugins` folder of SWTImageJ (Java 22 or newer) and restart it, or use
-          the Plugin Manager. Then **Plugins > AI Models > ONNX Runtime...** downloads the library once.
+          the Plugin Manager. Then **Plugins > AI Models > Setup > ONNX Runtime...** downloads the library once.
 
           **Examples:** unzip `examples-*.zip`, open a `run.ijm` and run it.
 
