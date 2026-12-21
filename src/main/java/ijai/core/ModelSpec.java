@@ -224,6 +224,18 @@ public final class ModelSpec {
 		return s;
 	}
 
+	/**
+	 * Reads a bioimage.io description given as a map (e.g. the manifest of the bioimage.io collection) and checks it as
+	 * {@link #read} does: whether this plugin can run the model. The file of the weights stays relative.
+	 */
+	public static ModelSpec ofBioimage(Map<?, ?> m) {
+		ModelSpec s = bioimage(m, Path.of(""));
+		if(s.name.isEmpty())
+			s.name = s.file.getFileName().toString().replaceFirst("\\.\\w+$", "");
+		s.check();
+		return s;
+	}
+
 	private void check() {
 		if(type == Output.BOUNDARIES && (borders < 0 || objects == borders))
 			throw new OnnxException("The output channel of the borders is missing in the description of the model");

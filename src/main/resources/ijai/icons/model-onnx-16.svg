@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FB4EC"/><stop offset="1" stop-color="#3F76C8"/></linearGradient>
+    <clipPath id="top"><rect width="32" height="14.4"/></clipPath>
+  </defs>
+  <path d="M5.6 4H26.4A1.6 1.6 0 0 1 28 5.6V26.4A1.6 1.6 0 0 1 26.4 28H5.6A1.6 1.6 0 0 1 4 26.4V5.6A1.6 1.6 0 0 1 5.6 4Z" fill="url(#g)" stroke="#2A528C" stroke-width="0.96" stroke-linejoin="round"/>
+  <path d="M5.6 4H26.4A1.6 1.6 0 0 1 28 5.6V26.4A1.6 1.6 0 0 1 26.4 28H5.6A1.6 1.6 0 0 1 4 26.4V5.6A1.6 1.6 0 0 1 5.6 4Z" fill="#fff" fill-opacity="0.2" clip-path="url(#top)"/>
+  <g stroke="#fff" stroke-opacity="0.85" stroke-width="1.1"><line x1="9" y1="9" x2="16" y2="12.5"/><line x1="9" y1="9" x2="16" y2="19.5"/><line x1="9" y1="16" x2="16" y2="12.5"/><line x1="9" y1="16" x2="16" y2="19.5"/><line x1="9" y1="23" x2="16" y2="12.5"/><line x1="9" y1="23" x2="16" y2="19.5"/><line x1="16" y1="12.5" x2="23" y2="16"/><line x1="16" y1="19.5" x2="23" y2="16"/></g>
+  <g fill="#fff" stroke="#2A528C" stroke-width="0.7"><circle cx="9" cy="9" r="2.1"/><circle cx="9" cy="16" r="2.1"/><circle cx="9" cy="23" r="2.1"/><circle cx="16" cy="12.5" r="2.1"/><circle cx="16" cy="19.5" r="2.1"/><circle cx="23" cy="16" r="2.1"/></g>
+</svg>

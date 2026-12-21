@@ -109,17 +109,17 @@ final class RuntimeInstaller {
 	static boolean download(URI uri, long size, String checksum, Path file, DoublePredicate progress) throws IOException, InterruptedException {
 		MessageDigest digest;
 		try {
-			digest = MessageDigest.getInstance(checksum.length() == 40 ? "SHA-1" : "SHA-256");
+			digest = MessageDigest.getInstance(checksum != null && checksum.length() == 40 ? "SHA-1" : "SHA-256");
 		} catch(java.security.NoSuchAlgorithmException e) {
 			throw new IOException(e);
 		}
+		long sum = 0;
 		try (HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()) {
 			HttpResponse<InputStream> r = client.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofInputStream());
 			try (InputStream in = r.body(); OutputStream out = Files.newOutputStream(file)) {
 				if(r.statusCode() != 200)
 					throw new IOException("The server answered " + r.statusCode() + " for " + uri);
 				byte[] b = new byte[1 << 16];
-				long sum = 0;
 				for(int n; (n = in.read(b)) >= 0;) {
 					out.write(b, 0, n);
 					digest.update(b, 0, n);
@@ -131,9 +131,11 @@ final class RuntimeInstaller {
 				}
 			}
 		}
-		String sum = HexFormat.of().formatHex(digest.digest());
-		if(!sum.equals(checksum))
-			throw new IOException("The downloaded file is not the expected one (checksum " + sum + "), it was deleted");
+		if(sum != size)
+			throw new IOException("The file is incomplete (" + sum + " of " + size + " bytes): " + uri);
+		String hex = HexFormat.of().formatHex(digest.digest());
+		if(checksum != null && !hex.equals(checksum))
+			throw new IOException("The downloaded file is not the expected one (checksum " + hex + "), it was deleted");
 		return true;
 	}
 

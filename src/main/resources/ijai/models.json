@@ -1,0 +1,514 @@
+{
+ "name": "AI Models",
+ "description": "The models offered by the AI Models plugin. Each file is checked with its size and SHA-256.",
+ "models": [
+  {
+   "id": "sam2.1-hiera-tiny-ONNX",
+   "name": "SAM 2.1 tiny",
+   "type": "sam",
+   "description": "Segment Anything 2.1 (Meta), the tiny model: objects at a selection, all objects of an image, folders of images. Works for all kinds of objects.",
+   "licence": "Apache-2.0, Meta",
+   "homepage": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX",
+   "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/{path}",
+   "files": [
+    {
+     "path": "config.json",
+     "size": 5814,
+     "sha256": "9813c595dfbbe73c6b40ed269a2d6252915f538b8cdef5955f48c79716414cce"
+    },
+    {
+     "path": "preprocessor_config.json",
+     "size": 749,
+     "sha256": "240c886b428d36b63bbb51b0c17ad4d2668d83ba851a04f09880a2b93f0b7349"
+    },
+    {
+     "path": "processor_config.json",
+     "size": 932,
+     "sha256": "17756f63e17f4e6a8af56dc28dabbddfa23401384b5b2e56367dc1c468db57a5"
+    },
+    {
+     "path": "onnx/vision_encoder.onnx",
+     "size": 354238,
+     "sha256": "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c"
+    },
+    {
+     "path": "onnx/vision_encoder.onnx_data",
+     "size": 134084864,
+     "sha256": "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc"
+    },
+    {
+     "path": "onnx/prompt_encoder_mask_decoder.onnx",
+     "size": 213114,
+     "sha256": "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf"
+    },
+    {
+     "path": "onnx/prompt_encoder_mask_decoder.onnx_data",
+     "size": 20958208,
+     "sha256": "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47"
+    }
+   ]
+  },
+  {
+   "id": "sam2.1-hiera-small-ONNX",
+   "name": "SAM 2.1 small",
+   "type": "sam",
+   "description": "Segment Anything 2.1 (Meta), the small model: a little more exact than the tiny one, at almost the same speed. Objects at a selection, all objects of an image, folders of images.",
+   "licence": "Apache-2.0, Meta",
+   "homepage": "https://huggingface.co/onnx-community/sam2.1-hiera-small-ONNX",
+   "url": "https://huggingface.co/onnx-community/sam2.1-hiera-small-ONNX/resolve/e0218acf80c8609ba2c7e53ef9666927653193fa/{path}",
+   "files": [
+    {
+     "path": "config.json",
+     "size": 5818,
+     "sha256": "657f2647628f26bb54577e40ea4cd2208a69bc08e26c818dd310e6085f65af15"
+    },
+    {
+     "path": "preprocessor_config.json",
+     "size": 749,
+     "sha256": "240c886b428d36b63bbb51b0c17ad4d2668d83ba851a04f09880a2b93f0b7349"
+    },
+    {
+     "path": "processor_config.json",
+     "size": 932,
+     "sha256": "17756f63e17f4e6a8af56dc28dabbddfa23401384b5b2e56367dc1c468db57a5"
+    },
+    {
+     "path": "onnx/vision_encoder.onnx",
+     "size": 467440,
+     "sha256": "aacf1f7137bb6fffcf6bf166abcfabe28f57a76059254f3fb611c4a64a208119"
+    },
+    {
+     "path": "onnx/vision_encoder.onnx_data",
+     "size": 162476288,
+     "sha256": "260fd1f0a34e72a3dc79a739e563b4facc0ba75504818b433a1f808e66637456"
+    },
+    {
+     "path": "onnx/prompt_encoder_mask_decoder.onnx",
+     "size": 213114,
+     "sha256": "079c59b261f723ff5c6a125e69b0170a957b21c58738c28d2b0394ecd0587d7f"
+    },
+    {
+     "path": "onnx/prompt_encoder_mask_decoder.onnx_data",
+     "size": 20958208,
+     "sha256": "f9e59a584ab8ced21fa812c211bc01084204db1c9e92a5ef4fb3a49972b4e864"
+    }
+   ]
+  },
+  {
+   "id": "slimsam-77-uniform",
+   "name": "SlimSAM",
+   "type": "sam",
+   "description": "A small and fast Segment Anything model (77 % of the weights pruned). Objects at points; boxes (rectangles) are not supported.",
+   "licence": "Apache-2.0",
+   "homepage": "https://huggingface.co/Xenova/slimsam-77-uniform",
+   "url": "https://huggingface.co/Xenova/slimsam-77-uniform/resolve/5850ab45f587c112167512ffef949107115e26a0/{path}",
+   "files": [
+    {
+     "path": "config.json",
+     "size": 379,
+     "sha256": "6339884f168658d3ca6473b486973913fb33e84e625e06ae2dd7b4a808187419"
+    },
+    {
+     "path": "preprocessor_config.json",
+     "size": 466,
+     "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517"
+    },
+    {
+     "path": "onnx/vision_encoder.onnx",
+     "size": 23276014,
+     "sha256": "9f8433273a6750b587779baa0cf5508111001bf7e7acfcf585d370139fd366d0"
+    },
+    {
+     "path": "onnx/prompt_encoder_mask_decoder.onnx",
+     "size": 16557892,
+     "sha256": "f4514391764fbd56e08e119060d874ecd7d52994bfb1968af159e12d4943b5bb"
+    }
+   ]
+  },
+  {
+   "id": "sam21-tiny-video-onnx",
+   "name": "SAM 2.1 tiny with memory",
+   "type": "sam-video",
+   "description": "Segment Anything 2.1 tiny with its memory: follows an object through the slices or frames of a stack.",
+   "licence": "Apache-2.0, Meta",
+   "homepage": "https://huggingface.co/jax-image-tools/sam21-tiny-video-onnx",
+   "url": "https://huggingface.co/jax-image-tools/sam21-tiny-video-onnx/resolve/3cb090d9d0b4c897281fdcac7765c0f3a888c49f/{path}",
+   "files": [
+    {
+     "path": "constants.json",
+     "size": 845,
+     "sha256": "292eac72e80431c796041b4d550405b1b4648e8ef25a7c265ad58859315c8b7b"
+    },
+    {
+     "path": "vision_encoder.onnx",
+     "size": 109497134,
+     "sha256": "98311f41182f40c57cac2522180fff34b53931ce981412ddd8643ec27fb830e3"
+    },
+    {
+     "path": "mask_decoder.onnx",
+     "size": 17800545,
+     "sha256": "6e75023b52586314ab1dcf5a49fb9731a983ffe2b7b2a419bd42cd2b2e77effa"
+    },
+    {
+     "path": "memory_encoder.onnx",
+     "size": 5586836,
+     "sha256": "3a97e8ba25180b39e938ab52a0c4d085007b25f3e919f5672d4ecbcdd2ab9ee3"
+    },
+    {
+     "path": "memory_attention.onnx",
+     "size": 32364264,
+     "sha256": "afd5045a8fe48628d4da49a82b77351a43f7554f1f101a5052ab74aae69e3737"
+    }
+   ]
+  },
+  {
+   "id": "microsam2-hvit-t-cells-onnx",
+   "name": "micro-sam 2 for cells",
+   "type": "sam-video",
+   "description": "micro-sam 2 (tiny), trained on light microscopy of cells and nuclei: follows a cell through the slices or frames of a stack. Not yet for single images.",
+   "licence": "MIT, micro-sam",
+   "homepage": "https://huggingface.co/jax-image-tools/microsam2-hvit-t-cells-onnx",
+   "url": "https://huggingface.co/jax-image-tools/microsam2-hvit-t-cells-onnx/resolve/0d12216a1a016c46c1d27379da90ac07854f2bec/{path}",
+   "files": [
+    {
+     "path": "bank_constants.json",
+     "size": 387047,
+     "sha256": "d7fe849d78f44f938742561753f025a8e90934a14b2f71164058a280fb7407e8"
+    },
+    {
+     "path": "constants.json",
+     "size": 7452,
+     "sha256": "e8dbf7e2506e027d3d2fe41f98884f1a94ffeeaa54952e62f1d3ddc7c604c11b"
+    },
+    {
+     "path": "vision_encoder.onnx",
+     "size": 109537617,
+     "sha256": "d31e3712de68b004a3625f29c917e2799993d2f226c9f070c8b9ff141afecc86"
+    },
+    {
+     "path": "mask_decoder.onnx",
+     "size": 17829505,
+     "sha256": "d52960161a49dd53c03731ef88b9f9e6be6c8f3c08ceb76b19a805b0a51ec2d7"
+    },
+    {
+     "path": "mask_decoder_single.onnx",
+     "size": 17834701,
+     "sha256": "825d624c8cc7d0ac605feeffc9bc58ac72a5c9a1fde8ca0c7937f3071810467c"
+    },
+    {
+     "path": "memory_encoder.onnx",
+     "size": 5586836,
+     "sha256": "ce87e3d9e161665744e66a0d541fa584cfadb4f448a49e9f050dcdab73e99518"
+    },
+    {
+     "path": "memory_attention.onnx",
+     "size": 32388295,
+     "sha256": "a80fe7ad092631f495bd42ad770d50d36feb378021f89b690c53ab5e91eae685"
+    }
+   ]
+  },
+  {
+   "id": "microsam2-hvit-s-cells-onnx",
+   "name": "micro-sam 2 for cells (small)",
+   "type": "sam-video",
+   "description": "micro-sam 2 (small), trained on light microscopy of cells and nuclei: follows a cell through the slices or frames of a stack, a little more exact than the tiny one. Cite: Archit et al., Segment Anything for Microscopy, Nature Methods 2025. Not yet for single images.",
+   "licence": "MIT, micro-sam; Apache-2.0, SAM 2.1 (Meta)",
+   "homepage": "https://huggingface.co/jax-image-tools/microsam2-hvit-s-cells-onnx",
+   "url": "https://huggingface.co/jax-image-tools/microsam2-hvit-s-cells-onnx/resolve/c26f787a8cdcc67f00b6ef92d3a0806a860ad63a/{path}",
+   "files": [
+    {
+     "path": "bank_constants.json",
+     "size": 387260,
+     "sha256": "1ca9f4811e3e3ce3cdcb083b450e2bfd35211f0bb6eedcd49466de7db98f8391"
+    },
+    {
+     "path": "constants.json",
+     "size": 7458,
+     "sha256": "1971a85424a479f8d7873bcf6f3e5fdb1046bccc7e59159fb6231fc9a7c96bec"
+    },
+    {
+     "path": "vision_encoder.onnx",
+     "size": 138092569,
+     "sha256": "9167d6f3009f15fbe15e012fd98e740fffb829c6c5e1467e012f8d192caaee85"
+    },
+    {
+     "path": "mask_decoder.onnx",
+     "size": 17829515,
+     "sha256": "8ae10877fd38cab14b608d944218f71753f32e7d6197b98d1cde7ffac18aa5d4"
+    },
+    {
+     "path": "mask_decoder_single.onnx",
+     "size": 17834711,
+     "sha256": "e379f9571703153520305b2747646f28e9011f051e053d63899c99abdfc3be56"
+    },
+    {
+     "path": "memory_encoder.onnx",
+     "size": 5586836,
+     "sha256": "ecbe837e21d7d30279d2b0c46542607af27c9eda5e1307fe19b0e9645ae68b33"
+    },
+    {
+     "path": "memory_attention.onnx",
+     "size": 32388295,
+     "sha256": "e29575ba6fb2678695527de0533d39c91b8a99e0f104de3a9dc9e2b4e5d59e44"
+    }
+   ]
+  },
+  {
+   "id": "example-nuclei-2d",
+   "name": "Nuclei 2D (example)",
+   "type": "example",
+   "description": "StarDist: nuclei that touch each other. Sample: 113 nuclei found (116 simulated). Simulated images; the models show how the plugin works and are not for real images.",
+   "licence": "EPL-2.0, swtimagej-ai-models",
+   "homepage": "https://github.com/Bio7/swtimagej-ai-models/tree/main/examples/1-nuclei-2d",
+   "url": "https://raw.githubusercontent.com/Bio7/swtimagej-ai-models/fc1e1c3c7f744adee0b76b77cf474a044630bf38/examples/1-nuclei-2d/{path}",
+   "model": "nuclei2d.json",
+   "sample": "nuclei.tif",
+   "files": [
+    {
+     "path": "nuclei2d.json",
+     "size": 605,
+     "sha256": "9d417f47b7bc5d8023f904e6e1f2d0d6a276bdb99a1ec71cacbf07f83dd753e9"
+    },
+    {
+     "path": "nuclei2d.onnx",
+     "size": 1415704,
+     "sha256": "37984d1b1d47afdbbc8415a7b84f878f0b80179ec7567e4fdb2d366d7eee2853"
+    },
+    {
+     "path": "nuclei.tif",
+     "size": 400336,
+     "sha256": "e4d1c69bf14dc2eaec0e48b9de7139eab347d8260d1338969fb7e1640d04d8f9"
+    }
+   ]
+  },
+  {
+   "id": "example-nuclei-3d",
+   "name": "Nuclei 3D (example)",
+   "type": "example",
+   "description": "StarDist 3D in a stack, a table with the volumes. Sample: 131 nuclei (131 simulated). Simulated images; the models show how the plugin works and are not for real images.",
+   "licence": "EPL-2.0, swtimagej-ai-models",
+   "homepage": "https://github.com/Bio7/swtimagej-ai-models/tree/main/examples/2-nuclei-3d",
+   "url": "https://raw.githubusercontent.com/Bio7/swtimagej-ai-models/fc1e1c3c7f744adee0b76b77cf474a044630bf38/examples/2-nuclei-3d/{path}",
+   "model": "nuclei3d.json",
+   "sample": "nuclei.tif",
+   "files": [
+    {
+     "path": "nuclei3d.json",
+     "size": 748,
+     "sha256": "7548cd6ebd5bbb622eeb853195c96e369dd536e7693b658f49f5e1c2705d695d"
+    },
+    {
+     "path": "nuclei3d.onnx",
+     "size": 1123306,
+     "sha256": "eb8204c96d6b2be05a806ec3098b6716955ad0231c6b794ff7d3db7ef9e0b85b"
+    },
+    {
+     "path": "nuclei.tif",
+     "size": 1841846,
+     "sha256": "720bcf8ca1f856f359684c9e86a36a65b9ece7388db16f4aacc991276cfc8958"
+    }
+   ]
+  },
+  {
+   "id": "example-land-cover",
+   "name": "Land cover (example)",
+   "type": "example",
+   "description": "A class for each pixel (water, soil, grass, shrub, tree), a table with the areas. Simulated images; the models show how the plugin works and are not for real images.",
+   "licence": "EPL-2.0, swtimagej-ai-models",
+   "homepage": "https://github.com/Bio7/swtimagej-ai-models/tree/main/examples/3-land-cover",
+   "url": "https://raw.githubusercontent.com/Bio7/swtimagej-ai-models/fc1e1c3c7f744adee0b76b77cf474a044630bf38/examples/3-land-cover/{path}",
+   "model": "landcover.json",
+   "sample": "landscape.tif",
+   "files": [
+    {
+     "path": "landcover.json",
+     "size": 788,
+     "sha256": "fd8f2e2a246646f5bd04f8cb514b54072b88f91ee747d1944b63ac94322c5463"
+    },
+    {
+     "path": "landcover.onnx",
+     "size": 1410,
+     "sha256": "8b274901d9dd5f50646c7240facff1598b266495109e6f3d656a1272945994b8"
+    },
+    {
+     "path": "landscape.tif",
+     "size": 1440352,
+     "sha256": "bb79b9fd9fdc2b349dff22cf10b004803568e51b94c0ef89b74f8c7ff7c73a00"
+    }
+   ]
+  },
+  {
+   "id": "example-signal",
+   "name": "Signal pulses (example)",
+   "type": "example",
+   "description": "A signal as an image with one row. Sample: 6 pulses with their areas. Simulated images; the models show how the plugin works and are not for real images.",
+   "licence": "EPL-2.0, swtimagej-ai-models",
+   "homepage": "https://github.com/Bio7/swtimagej-ai-models/tree/main/examples/4-signal",
+   "url": "https://raw.githubusercontent.com/Bio7/swtimagej-ai-models/fc1e1c3c7f744adee0b76b77cf474a044630bf38/examples/4-signal/{path}",
+   "model": "pulses.json",
+   "sample": "signal.tif",
+   "files": [
+    {
+     "path": "pulses.json",
+     "size": 518,
+     "sha256": "36a4bbd7d72c55d8597659e7815eec173331fbd7ab3675723055a849b54836fa"
+    },
+    {
+     "path": "pulses.onnx",
+     "size": 6689,
+     "sha256": "09b1ba09e20145bc0dc2207dca669802ee743bc1efbf796985bdf7fe88098138"
+    },
+    {
+     "path": "signal.tif",
+     "size": 20288,
+     "sha256": "73d93914df132418b27e1fb8e85638eb7c8aed7cdbc44f71306c53a5bcf7cdb4"
+    }
+   ]
+  },
+  {
+   "id": "example-plant-cells-3d",
+   "name": "Plant cells 3D (example)",
+   "type": "example",
+   "description": "Cells in a stack from their walls (type boundaries). Sample: 70 cells. Simulated images; the models show how the plugin works and are not for real images.",
+   "licence": "EPL-2.0, swtimagej-ai-models",
+   "homepage": "https://github.com/Bio7/swtimagej-ai-models/tree/main/examples/5-plant-cells-3d",
+   "url": "https://raw.githubusercontent.com/Bio7/swtimagej-ai-models/fc1e1c3c7f744adee0b76b77cf474a044630bf38/examples/5-plant-cells-3d/{path}",
+   "model": "walls.json",
+   "sample": "cells.tif",
+   "files": [
+    {
+     "path": "walls.json",
+     "size": 384,
+     "sha256": "ab7ed2c803fb709d97e0df6dbeefd434065583c4a82cf20419751ab2a5b14330"
+    },
+    {
+     "path": "walls.onnx",
+     "size": 655,
+     "sha256": "338980f5d6d2dc135627c2d371871b6db3cec40eeaef970335950f6668f4be02"
+    },
+    {
+     "path": "cells.tif",
+     "size": 767446,
+     "sha256": "f5f95239a182d9696d10e4c299a7a4af5f9a971bafc33c8b3a21528669ba2873"
+    }
+   ]
+  },
+  {
+   "id": "example-plant-counting",
+   "name": "Plant counting (example)",
+   "type": "example",
+   "description": "A detection model (type yolo) in tiles. Sample: 77 plants and 33 flowers. Simulated images; the models show how the plugin works and are not for real images.",
+   "licence": "EPL-2.0, swtimagej-ai-models",
+   "homepage": "https://github.com/Bio7/swtimagej-ai-models/tree/main/examples/6-plant-counting",
+   "url": "https://raw.githubusercontent.com/Bio7/swtimagej-ai-models/fc1e1c3c7f744adee0b76b77cf474a044630bf38/examples/6-plant-counting/{path}",
+   "model": "plants.json",
+   "sample": "field.tif",
+   "files": [
+    {
+     "path": "plants.json",
+     "size": 603,
+     "sha256": "a89d11976129f45d638b7fe4b54624325763b91754ac26a132d21c881ea5c4c2"
+    },
+    {
+     "path": "plants.onnx",
+     "size": 90667,
+     "sha256": "9a12f69eb6213715c7fec65529a905bf8593e51f10c619779ed26dfe7f8c59be"
+    },
+    {
+     "path": "field.tif",
+     "size": 4200352,
+     "sha256": "09eeba7160b570b61dfdd9cef473faa323634d1566e14d33d132406806bb420e"
+    }
+   ]
+  },
+  {
+   "id": "stardist-2d-versatile-fluo",
+   "name": "StarDist nuclei (fluorescence)",
+   "type": "onnx",
+   "description": "StarDist 2D versatile fluo (Uwe Schmidt, Martin Weigert): nuclei in 2D fluorescence images as star-convex polygons, one object each; no selection needed. Images of at least 208 x 208 pixels with one channel. Cite: Schmidt et al., MICCAI 2018, doi 10.1007/978-3-030-00934-2_30. ONNX conversion of the original weights (Zenodo, doi 10.5281/zenodo.6348085), packaged for bioimage.io by Fynn Beuttenmueller.",
+   "licence": "BSD-3-Clause, Uwe Schmidt and Martin Weigert",
+   "homepage": "https://huggingface.co/thefynnbe/stardist-2d-versatile-fluo",
+   "url": "https://huggingface.co/thefynnbe/stardist-2d-versatile-fluo/resolve/28e352309160de476f81d090d926755549804334/{path}",
+   "model": "package/bioimageio.yaml",
+   "sample": "images/input_input_sample.png",
+   "files": [
+    {
+     "path": "package/bioimageio.yaml",
+     "size": 5287,
+     "sha256": "6b465c982247dd1672ca476b72325faaf245a3ca710fe9c7fbe098fa4b8e451f"
+    },
+    {
+     "path": "package/2d_versatile_fluo.onnx",
+     "size": 5719676,
+     "sha256": "5df4ef7a7b2c952e89bacda19d8332448b5a2302122f2551925e1b123c83a477"
+    },
+    {
+     "path": "package/README.md",
+     "size": 5594,
+     "sha256": "de70172bc1c96ec472b5bee33e23d341f1ac881b9be02ebea67c9cb83f0e169d"
+    },
+    {
+     "path": "images/input_input_sample.png",
+     "size": 96719,
+     "sha256": "203666ae3ff28f4e4c4cd46b7bae1074479b8140bccc4bf42fea57ff5a8265f7"
+    }
+   ]
+  },
+  {
+   "id": "boundaries-light-onnx",
+   "name": "Plant cell boundaries 3D",
+   "type": "onnx",
+   "description": "MorphoGraphX 3D plant cell boundaries (BoundariesLight, bioimage.io): cell walls in confocal stacks (about 0.5 um voxels), cells as objects. Cite: doi 10.7554/eLife.72601.",
+   "licence": "CC-BY-4.0, N. Trozzi, G. Beemster, B. Lane, M. Majda, R. Smith",
+   "homepage": "https://bioimage.io/#/artifacts/fast-skunk",
+   "url": "https://hypha.aicell.io/bioimage-io/artifacts/fast-skunk/files/{path}?version=v0",
+   "model": "bioimageio.yaml",
+   "sample": "sample_input.tif",
+   "files": [
+    {
+     "path": "bioimageio.yaml",
+     "size": 8305,
+     "sha256": "f646f1a4f34c177836246ce6eaa5668b3ce5a4522f46aae68e00bc296d4f0a6b"
+    },
+    {
+     "path": "BoundariesLight.onnx",
+     "size": 18329766,
+     "sha256": "a38a231a5ccfcf8210705625f14c7e98a13d2804d804c4a6134014d004960b74"
+    },
+    {
+     "path": "sample_input.tif",
+     "size": 1057458,
+     "sha256": "70c4ed1206a4fab61f665f654a2b82beca9a1a58020919a0f198427878f8c652"
+    }
+   ]
+  },
+  {
+   "id": "boundaries-light-torchscript",
+   "name": "Plant cell boundaries 3D (TorchScript)",
+   "type": "torch",
+   "description": "MorphoGraphX 3D plant cell boundaries (BoundariesLight, bioimage.io): cell walls in confocal stacks (about 0.5 um voxels), cells as objects. Cite: doi 10.7554/eLife.72601. Needs PyTorch (Plugins > AI Models > Setup > PyTorch...).",
+   "licence": "CC-BY-4.0, N. Trozzi, G. Beemster, B. Lane, M. Majda, R. Smith",
+   "homepage": "https://bioimage.io/#/artifacts/fast-skunk",
+   "url": "https://hypha.aicell.io/bioimage-io/artifacts/fast-skunk/files/{path}?version=v0",
+   "model": "bioimageio.yaml",
+   "sample": "sample_input.tif",
+   "files": [
+    {
+     "path": "bioimageio.yaml",
+     "size": 8305,
+     "sha256": "f646f1a4f34c177836246ce6eaa5668b3ce5a4522f46aae68e00bc296d4f0a6b"
+    },
+    {
+     "path": "BoundariesLight.pt",
+     "size": 17797434,
+     "sha256": "f3c6288dfd8c161a63631fa82315909a84a70c024e74dc6d88b615bc714329f2"
+    },
+    {
+     "path": "sample_input.tif",
+     "size": 1057458,
+     "sha256": "70c4ed1206a4fab61f665f654a2b82beca9a1a58020919a0f198427878f8c652"
+    }
+   ]
+  }
+ ]
+}
