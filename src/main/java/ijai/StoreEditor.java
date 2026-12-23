@@ -98,7 +98,8 @@ final class StoreEditor {
 			icons.dispose();
 			bold.dispose();
 		});
-		if(icons.get("sources") != null)
+		/* Not on macOS: there the icon of a window is the icon of the application in the Dock */
+		if(icons.get("sources") != null && !ij.IJ.isMacOSX())
 			shell.setImage(icons.get("sources"));
 		build();
 	}

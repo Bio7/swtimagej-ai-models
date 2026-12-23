@@ -95,7 +95,8 @@ final class RunDialog {
 			icons.dispose();
 			bold.dispose();
 		});
-		if(icons.get("model-onnx") != null)
+		/* Not on macOS: there the icon of a window is the icon of the application in the Dock */
+		if(icons.get("model-onnx") != null && !ij.IJ.isMacOSX())
 			shell.setImage(icons.get("model-onnx"));
 		imp = s.imp;
 		more = s.more;

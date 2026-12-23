@@ -97,7 +97,8 @@ final class ModelWindow extends PlugInFrame implements ModelList.Actions {
 			if(display.getData(OPEN_SHELL_KEY) == shell)
 				display.setData(OPEN_SHELL_KEY, null);
 		});
-		if(icons.get("model-sam") != null)
+		/* Not on macOS: there the icon of a window is the icon of the application in the Dock */
+		if(icons.get("model-sam") != null && !ij.IJ.isMacOSX())
 			shell.setImage(icons.get("model-sam"));
 		GridLayout layout = new GridLayout(1, false);
 		layout.marginWidth = layout.marginHeight = 10;
